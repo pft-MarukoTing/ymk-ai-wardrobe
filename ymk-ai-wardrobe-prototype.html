@@ -1502,15 +1502,28 @@ function doRevealSelected(row, sel) {
   /* 用畫面座標換算（手機版整個 phone-frame 有 scale，要除回 320 版面座標） */
   var rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1;
   function box(el) { var r = el.getBoundingClientRect(), l = (r.left - rr.left) / k + row.scrollLeft; return { l: l, r: l + r.width / k }; }
-  /* 2026-12-17 D-02 改版：除了選中的那顆，左右各一顆也要完整露出來，讓人看得出前後還有分類
-     （原本只保證選中的那顆完整、留 12pt）。最前／最後一顆沒有鄰居時，就捲到底留 12pt。 */
-  var pad = 12, me = box(on), prev = on.previousElementSibling, next = on.nextElementSibling;
-  var left = prev ? box(prev).l : me.l - pad, right = next ? box(next).r : me.r + pad;
-  var view = row.scrollLeft, w = row.clientWidth, to = view;
-  if (right - left > w) { left = me.l - pad; right = me.r + pad; }  // 太窄放不下三顆時，退回只保證選中的那顆
-  if (left < view) to = left;
-  else if (right > view + w) to = right - w;
-  if (to !== view) row.scrollTo({ left: Math.max(0, to), behavior: 'smooth' });
+  /* 2026-12-17 D-02 改版（Maruko：「不只是露出鄰居，是要有滑動感」）：
+     點了哪一顆，就把它滑到這一列的正中間——點右邊的往左滑、點左邊的往右滑，每次都看得到列在動，
+     左右鄰居自然也會露出來。碰到最前／最後就停在頭尾（不會為了置中而留白）。 */
+  var me = box(on), w = row.clientWidth, max = row.scrollWidth - w;
+  var to = Math.max(0, Math.min(max, (me.l + me.r) / 2 - w / 2));
+  slideRow(row, to);
+}
+/* 固定 300ms、ease-out 的橫向滑動：不用瀏覽器內建 smooth（各平台速度不一，短距離幾乎看不出在滑）。
+   新的一次滑動會取消上一次；頁面在背景時直接跳到位。 */
+function slideRow(row, to) {
+  cancelAnimationFrame(row.__slideRaf);
+  var from = row.scrollLeft, d = to - from;
+  if (Math.abs(d) < 1) return;
+  if (document.hidden) { row.scrollLeft = to; return; }
+  var t0 = null, dur = 300;
+  function step(t) {
+    if (t0 === null) t0 = t;
+    var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    row.scrollLeft = from + d * e;
+    if (p < 1) row.__slideRaf = requestAnimationFrame(step);
+  }
+  row.__slideRaf = requestAnimationFrame(step);
 }
 
 function renderTabs() {
