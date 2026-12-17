@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<!-- saved from url=(0047)https://inquisitive-belekoy-8000db.netlify.app/ -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=1d485ea6-b2f3-4463-9f33-c8bfc4ad06b9
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>YMK AI Wardrobe — Edit with prompt × Mix &amp; Match</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root {
+  --safe-top: env(safe-area-inset-top, 48px);
+  --safe-bot: env(safe-area-inset-bottom, 20px);
+  --pink:#F23B77; --pink-2:#FA7C7C; --pink-soft:#FDE8EF; --pink-line:#F7B8CD;
+  --ink:#1F1F23; --muted:#8A8A90; --line:#ECECEF; --bg:#FFFFFF; --stage:#EDEDED; --card:#F6F6F8;
+}
+html, body { width:100%; height:100%; background:#000; overflow-y:auto; overflow-x:hidden;
+  font-family:'Inter',-apple-system,system-ui,sans-serif; color:var(--ink); }
+button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+
+/* ── Device frame (pf-app-prototype §2) ── */
+/* min-height:100vh centers the phone when the window is tall enough; when the window is
+   shorter than the 693px phone frame, html/body scroll instead of clipping the bottom bar.
+   2026-12-09：拿掉原本放在旁邊的左側說明文字（.side-notes）——它的高度會隨著功能越寫越多，
+   在 flex row 裡把置中邏輯撐壞，一再造成「整個畫面偏上」；拿掉後 .device-wrap 只剩 phone-frame
+   一個子項目，不會再有任何東西去撐大這個 row（Irene 反饋：「你左邊那排字要不要拿掉」） */
+.device-wrap { display:flex; align-items:center; justify-content:center; min-height:100vh; background:#111; }
+.phone-frame { position:relative; width:320px; height:693px; background:var(--bg); border-radius:44px; overflow:hidden;
+  display:flex; flex-direction:column;
+  box-shadow:0 0 0 1px rgba(255,255,255,.13),0 0 0 8px #161616,0 0 0 9px rgba(255,255,255,.07),0 40px 80px rgba(0,0,0,.9); }
+.status-bar { position:absolute; top:0; left:0; right:0; height:var(--safe-top); display:none; align-items:flex-end;
+  justify-content:space-between; padding:0 26px 9px; z-index:150; pointer-events:none; font-size:13px; font-weight:600; }
+@media (min-width:481px) { :root { --safe-top:44px; } .status-bar { display:flex; } }
+@media (max-width:480px) {
+  html, body { background:var(--bg); height:100lvh; overflow:hidden; }
+  .device-wrap { display:block; background:var(--bg); height:100lvh; min-height:0; overflow:hidden; }
+  .phone-frame { width:320px !important; height:calc(100lvh / var(--mob-scale,1)) !important; border-radius:0 !important;
+    box-shadow:none !important; transform-origin:top left; }
+}
+
+/* ── Launcher (prototype entry screen) ── */
+/* 2026-12-09：首頁改成比照官方 app 的 Photo Edit 畫面（Irene 提供截圖）——上方工具列、照片上浮動的
+   小圖示、功能格（除了 AI Wardrobe）、底下的分類分頁都只是視覺裝飾，不綁任何功能；真正可以點、
+   會進到這個 prototype 示範流程的，只有「AI Wardrobe」這一格（點了才呼叫 enterRoom()） */
+.launcher { position:absolute; inset:0; z-index:100; background:#fff; display:none; flex-direction:column; padding-top:var(--safe-top); }
+.launcher.on { display:flex; }
+.launcher-topbar { flex-shrink:0; height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 10px; gap:4px; }
+.launcher-topbar .right { display:flex; align-items:center; gap:2px; }
+.launcher-tool { width:28px; height:28px; display:flex; align-items:center; justify-content:center; color:var(--ink); flex-shrink:0; }
+.launcher-save { flex-shrink:0; height:26px; padding:0 14px; border-radius:13px; background:var(--pink); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; margin-left:4px; }
+.launcher-photo { position:relative; flex:1; min-height:0; background:var(--stage); display:flex; justify-content:center; align-items:center; overflow:hidden; }
+.launcher-photo img { height:100%; width:auto; object-fit:cover; display:block; }
+.launcher-photo .float-icon { position:absolute; right:10px; top:10px; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.3); color:#fff; display:flex; align-items:center; justify-content:center; }
+.launcher-controls { flex-shrink:0; background:#fff; }
+.launcher-features { display:flex; gap:2px; padding:12px 8px 10px; overflow-x:auto; scrollbar-width:none; }
+.launcher-features::-webkit-scrollbar { display:none; }
+.launcher-feature { position:relative; flex-shrink:0; width:60px; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:9.5px; font-weight:600; color:var(--ink); text-align:center; line-height:1.2; }
+.launcher-feature .ico { width:40px; height:40px; border-radius:50%; background:var(--card); display:flex; align-items:center; justify-content:center; color:var(--ink); }
+.launcher-feature.active .ico { background:var(--pink-soft); color:var(--pink); }
+.launcher-feature.active { color:var(--pink); }
+.launcher-feature .badge { position:absolute; right:4px; top:-2px; background:var(--pink); color:#fff; font-size:8px; font-weight:700; padding:1px 4px; border-radius:7px; }
+.launcher-tabs { display:flex; gap:16px; padding:12px 14px calc(26px + var(--safe-bot)); border-top:1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
+.launcher-tabs::-webkit-scrollbar { display:none; }
+.launcher-tab { flex-shrink:0; font-size:11px; font-weight:700; letter-spacing:.3px; color:var(--muted); }
+.launcher-tab.active { color:var(--pink); }
+
+/* ── App chrome ── */
+.app-top { flex-shrink:0; padding-top:var(--safe-top); background:var(--bg); }
+.topbar { height:38px; display:flex; align-items:center; gap:10px; padding:0 14px; }
+.topbar .pill { background:var(--pink); color:#fff; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; }
+.topbar .title { font-size:15px; font-weight:500; }
+.icon-btn { width:28px; height:28px; display:flex; align-items:center; justify-content:center; }
+
+.stage { flex-shrink:0; position:relative; height:200px; background:var(--stage); display:flex; justify-content:center; overflow:hidden; }
+.stage img.photo { height:100%; width:auto; object-fit:cover; display:block; transition:filter .3s; }
+.stage .gender { position:absolute; left:10px; bottom:10px; display:flex; gap:2px; background:#fff; border-radius:20px; padding:3px; box-shadow:0 1px 4px rgba(0,0,0,.12); }
+.stage .gender span { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+.stage .gender span.on { background:var(--pink); color:#fff; }
+.stage .compare { position:absolute; right:10px; top:10px; width:26px; height:26px; border-radius:50%; background:rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; color:#fff; }
+.sim-chip { position:absolute; left:10px; top:10px; background:rgba(0,0,0,.55); color:#fff; font-size:9px; font-weight:600; padding:3px 7px; border-radius:10px; display:none; }
+
+.gen-overlay { position:absolute; inset:0; background:rgba(255,255,255,.72); backdrop-filter:blur(2px); display:none;
+  flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.gen-overlay.on { display:flex; }
+.gen-overlay .label { font-size:12px; font-weight:600; }
+.gen-overlay .bar { width:120px; height:4px; background:#e3e3e6; border-radius:4px; overflow:hidden; }
+.gen-overlay .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--pink-2),var(--pink)); border-radius:4px; transition:width .2s linear; }
+.gen-overlay .hint { font-size:10px; color:var(--muted); }
+.sparkle { color:var(--pink); animation:pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.15); opacity:.6; } }
+
+/* ── Panel ── */
+.panel-handle { flex-shrink:0; height:16px; display:flex; justify-content:center; align-items:center; color:#444; }
+.tabs { flex-shrink:0; display:flex; gap:12px; padding:2px 12px 8px; overflow-x:auto; scrollbar-width:none; white-space:nowrap; }
+.tabs::-webkit-scrollbar { display:none; }
+.filter-row { position:relative; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; padding:0 12px 8px; z-index:30; }
+.filter-btn { white-space:nowrap; flex-shrink:0; display:flex; align-items:center; gap:5px; height:28px; padding:0 10px 0 9px; border:1px solid #D9D9DE; border-radius:8px; font-size:12px; font-weight:700; background:#F4F4F6; color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.06); }
+.filter-btn .lead { color:#6B6B73; display:flex; }
+.filter-btn.active { background:var(--pink-soft); border-color:var(--pink); color:var(--pink); }
+.filter-btn.active .lead { color:var(--pink); }
+.filter-btn .n { color:var(--muted); font-weight:500; }
+.filter-btn svg { transition:transform .15s; }
+.filter-btn[aria-expanded="true"] svg { transform:rotate(180deg); }
+.mode-wrap { display:flex; align-items:center; gap:4px; margin-left:auto; }
+.mode-seg { display:flex; height:28px; padding:2px; border-radius:8px; background:#F4F4F6; border:1px solid #D9D9DE; }
+.mode-seg button { padding:0 9px; border-radius:6px; font-size:11px; font-weight:600; color:#6B6B73; white-space:nowrap; }
+.mode-seg button.on { background:#fff; color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.14); }
+.mode-seg button.on.mix { color:var(--pink); }
+.help-btn { width:20px; height:20px; border-radius:50%; border:1.5px solid #9C9CA4; color:#6B6B73; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.tray.hide { display:none; }
+.help-body h3 { font-size:15px; font-weight:700; margin:2px 0 6px; }
+.help-body p { font-size:12px; line-height:1.5; color:#3A3A40; margin-bottom:10px; }
+.help-body ul { padding-left:16px; font-size:12px; line-height:1.55; color:#3A3A40; }
+.help-body li { margin-bottom:6px; }
+.help-body li b { color:var(--ink); }
+.filter-menu { position:absolute; left:12px; top:32px; min-width:150px; background:#fff; border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,.18); padding:4px 0; display:none; }
+.filter-menu.on { display:block; }
+.filter-menu button { width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 12px; font-size:12px; text-align:left; }
+.filter-menu button .n { color:var(--muted); font-size:11px; margin-left:auto; }
+.filter-menu button.on { color:var(--pink); font-weight:700; }
+.filter-menu button .ck { width:12px; display:flex; }
+.tab { font-size:12px; font-weight:600; padding:4px 10px; border-radius:20px; color:var(--ink); }
+.tab.on { background:var(--pink); color:#fff; }
+
+.scroll-area { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:0 11px 10px; }
+.scroll-area::-webkit-scrollbar { display:none; }
+.grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+/* 分頁交界的分隔線：grid-column 1/-1 強制整行換行，確保不同分類的單品不會同一列並排（如 Watch 緊接 One-piece） */
+.section-divider { grid-column:1/-1; height:1px; background:var(--line); margin:5px 0 1px; }
+/* Mix & Match 進行中時，My Wardrobe 以外的分頁整個反灰、不能點，避免滑過去誤點把搭配列清掉（2026-12-09，Irene 反饋）；
+   My Wardrobe 裡「帶人的整套穿搭」（使用者上傳照片存成一套）不是單一部位，一樣反灰、不能加進搭配列（2026-12-09，Irene 反饋） */
+.scroll-area.mix-lock .grid > .outfit-item,
+.scroll-area.mix-lock .grid > .template { opacity:.4; pointer-events:none; }
+.tile { position:relative; aspect-ratio:70/86; border:1px solid var(--line); border-radius:8px; background:#fff; overflow:hidden;
+  display:flex; align-items:center; justify-content:center; }
+.tile img { width:88%; height:88%; object-fit:contain; }
+.tile.sel { border:2px solid var(--pink); }
+.tile .check { position:absolute; left:0; top:0; width:20px; height:16px; background:#22C55E; color:#fff; border-radius:0 0 8px 0;
+  display:none; align-items:center; justify-content:center; }
+.tile.worn .check { display:flex; }
+.tile .badge-ai { position:absolute; right:3px; top:3px; background:rgba(0,0,0,.55); color:#fff; font-size:8px; font-weight:700; padding:1px 4px; border-radius:4px; }
+.tile .badge-new { position:absolute; left:-1px; top:-1px; background:var(--pink); color:#fff; font-size:8px; font-weight:700; padding:1px 5px; border-radius:7px 0 7px 0; }
+.tile.sel .badge-new, .tile.worn .badge-new { display:none; }
+.tile .slot { position:absolute; left:3px; bottom:3px; background:rgba(255,255,255,.9); border:1px solid var(--line); color:var(--muted);
+  font-size:8px; font-weight:600; padding:0 4px; border-radius:4px; }
+/* Template tiles (HOT/New/Costume/Everyday): photo fills the card edge-to-edge, anchored to the
+   top (no dead space around the model), with the item's own name below instead of the generic
+   wardrobe slot label (2026-12-09，Irene 反饋：template 圖往上頂滿，下方放品名，不是 One-piece) */
+.tile.template { flex-direction:column; align-items:stretch; justify-content:flex-start; }
+.tile.template img { width:100%; height:auto; flex:1; min-height:0; object-fit:cover; object-position:top center; }
+.tile.template .slot { position:static; width:100%; background:#fff; border:none; border-top:1px solid var(--line); color:var(--ink);
+  font-size:8.5px; font-weight:600; padding:3px 4px; border-radius:0; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile.action { flex-direction:column; gap:5px; font-size:10px; font-weight:600; text-align:center; line-height:1.2; }
+.tile.action .plus { width:22px; height:22px; border-radius:50%; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; }
+.tile.action .ai { color:var(--pink); }
+.divider { height:1px; background:var(--line); margin:10px 0; }
+.empty-hint { font-size:10px; color:var(--muted); padding:8px 2px 0; }
+
+/* ── Outfit tray ── */
+.tray { flex-shrink:0; border-top:1px solid var(--line); padding:7px 10px; display:flex; align-items:center; gap:6px; background:#fff; }
+.tray-count { flex-shrink:0; width:38px; height:42px; border-radius:8px; background:var(--pink-soft); color:var(--pink); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; font-size:8px; font-weight:700; line-height:1.1; }
+.tray-count b { font-size:15px; }
+.tray-strip { flex:1; min-width:0; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:5px 5px 2px 0; }
+.tray-strip::-webkit-scrollbar { display:none; }
+.tray-empty { font-size:10px; color:var(--muted); line-height:1.3; }
+.slot-cell { position:relative; flex-shrink:0; width:34px; height:40px; border-radius:8px; border:1px solid var(--pink-line); background:#fff; }
+.slot-cell img { width:100%; height:100%; object-fit:contain; border-radius:7px; }
+.slot-cell .x { position:absolute; right:-5px; top:-5px; width:15px; height:15px; border-radius:50%; background:var(--ink); color:#fff;
+  display:flex; align-items:center; justify-content:center; }
+/* Outfit sheet */
+.outfit-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.o-cell { position:relative; text-align:center; font-size:9px; color:var(--muted); }
+.o-cell .box { aspect-ratio:1; background:var(--card); border-radius:8px; display:flex; align-items:center; justify-content:center; margin-bottom:3px; }
+.o-cell .box img { width:84%; height:84%; object-fit:contain; }
+.o-cell .minus { position:absolute; right:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center; color:var(--ink); }
+.add-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+.add-chip { border:1px dashed #CFCFD5; border-radius:16px; padding:5px 10px; font-size:10px; font-weight:600; }
+/* UQ-12：上傳照片分析完，偵測到的單品「保留／拿掉」卡片——點整張卡切換，不用額外的核取方塊 */
+.o-cell.excluded .box { opacity:.35; }
+.o-cell .keepCheck { position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#22C55E; color:#fff;
+  display:flex; align-items:center; justify-content:center; }
+.o-cell.excluded .keepCheck { display:none; }
+/* 上傳有人穿著整套穿搭的照片：先問要存單品還是存成一套，問完才決定要不要跑分析（UQ-12，2026-12-09 修正） */
+.choice-opt { display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:10px; }
+.choice-opt:first-of-type { margin-top:0; }
+.choice-opt:active { background:var(--card); }
+.choice-opt.on { border-color:var(--pink); background:var(--pink-soft); }
+.choice-opt .dot { width:18px; height:18px; border-radius:5px; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; color:#fff; }
+.choice-opt .dot svg { display:none; }
+.choice-opt.on .dot { background:var(--pink); border-color:var(--pink); }
+.choice-opt.on .dot svg { display:block; }
+.choice-opt .choice-text { flex:1; }
+.choice-opt .choice-text b { display:block; font-size:13px; margin-bottom:3px; }
+.choice-opt .choice-text span { display:block; font-size:11px; color:var(--muted); line-height:1.4; }
+.sheet-foot { flex-shrink:0; border-top:1px solid var(--line); padding:10px 14px calc(10px + var(--safe-bot)); display:flex; justify-content:flex-end; }
+.tryon { margin-left:auto; height:34px; padding:0 10px; border-radius:17px; background:linear-gradient(90deg,var(--pink-2),var(--pink));
+  color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; gap:4px; white-space:nowrap; }
+.tryon:disabled { background:#F3C2D2; cursor:default; }
+.coin { width:13px; height:13px; border-radius:50%; background:#F5B82E; border:1.5px solid #FFE08A; display:inline-block; }
+
+.bottombar { flex-shrink:0; height:48px; padding-bottom:var(--safe-bot); box-sizing:content-box; display:flex; align-items:center;
+  justify-content:space-between; padding-left:16px; padding-right:16px; border-top:1px solid var(--line); background:#fff; }
+
+/* ── Sheet: Edit with prompt ── */
+.scrim { position:absolute; inset:0; background:rgba(0,0,0,.25); display:none; z-index:60; }
+.scrim.on { display:block; }
+/* Edit with prompt 開啟時不要把 preview 照片壓暗（Irene 反饋：「不要壓黑玻璃」）——scrim 還是鋪滿整個
+   畫面讓點擊照片也能關閉 sheet，但這個狀態下不顯示黑色調，照片維持全亮 */
+.scrim.clear { background:transparent; }
+/* visibility（非 overflow:hidden）才能保證關閉時完全不渲染：純靠 phone-frame 的 overflow:hidden
+   裁切，在桌面版 zoom 縮放下會失效，導致關閉的 sheet 透出畫面下緣（2026-12-09，Irene 反饋「下面壞掉了」） */
+.sheet { position:absolute; left:0; right:0; bottom:0; height:66%; background:#fff; border-radius:16px 16px 0 0; z-index:61;
+  transform:translateY(105%); visibility:hidden; transition:transform .28s ease, visibility 0s linear .28s; display:flex; flex-direction:column; }
+.sheet.on { transform:translateY(0); visibility:visible; transition:transform .28s ease, visibility 0s linear 0s; }
+/* Edit with prompt sheet 卡在 preview 照片正下方，填滿剩下的空間，而不是用固定的 66% 高度
+   （Irene 反饋：「panel 剛好卡在 preview image 下面」）——.app-top（safe-top + 38px topbar）
+   加上 .stage 的 200px，就是照片底部在畫面上的位置 */
+#sheet { top:calc(var(--safe-top) + 238px); height:auto; }
+.sheet-head { height:46px; display:flex; align-items:center; justify-content:center; position:relative; flex-shrink:0; }
+.sheet-head .t { font-size:14px; font-weight:600; }
+.sheet-head .close { position:absolute; left:10px; }
+.sheet-subtitle { flex-shrink:0; text-align:center; font-size:11px; color:var(--muted); padding:0 14px 10px; margin-top:-6px; }
+.credit { position:absolute; right:12px; display:flex; align-items:center; gap:4px; background:#FFF6DB; border-radius:14px; padding:3px 9px 3px 4px; font-size:12px; font-weight:700; }
+.sheet-body { flex:1; min-height:0; overflow-y:auto; padding:0 14px 14px; scrollbar-width:none; }
+.compose { display:flex; gap:8px; }
+.input { flex:1; position:relative; border:1px solid var(--line); border-radius:10px; }
+.input textarea { display:block; width:100%; height:88px; border:0; resize:none; outline:none; padding:9px 26px 0 10px; font:inherit; font-size:11px; line-height:1.4; border-radius:10px; }
+.input textarea::placeholder { color:#A9A9AF; }
+/* 打字後出現的清空按鈕（Irene 反饋：「打字後加上 x，點擊可以清空文字」） */
+.clear-btn { position:absolute; right:8px; top:8px; width:16px; height:16px; border-radius:50%; background:#D9D9DE; color:#fff;
+  display:none; align-items:center; justify-content:center; flex-shrink:0; }
+.clear-btn.show { display:flex; }
+.clear-btn:active { background:#C6C6CC; }
+.input-foot { display:flex; justify-content:flex-end; align-items:center; padding:4px 6px 6px; }
+.insp-btn { height:24px; padding:0 10px; border-radius:12px; background:#F4F4F6; font-size:11px; font-weight:600; color:var(--ink); }
+.insp-btn:active { background:#E9E9EC; }
+.input.err { border-color:#E5484D; }
+.err-msg { font-size:10px; color:#E5484D; margin-top:6px; display:none; }
+.err-msg.on { display:block; }
+.gen-btn { margin:12px auto 0; height:32px; padding:0 22px; border-radius:16px; background:linear-gradient(90deg,var(--pink-2),var(--pink)); color:#fff;
+  font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; }
+.gen-btn:disabled { background:#F3C2D2; cursor:default; }
+.helper { font-size:9.5px; color:var(--muted); text-align:center; margin-top:6px; }
+
+/* ── Picker (Upload) ── */
+.picker { position:absolute; inset:0; background:#fff; z-index:70; display:none; flex-direction:column; padding-top:var(--safe-top); }
+.picker.on { display:flex; }
+.picker-head { height:44px; display:flex; align-items:center; justify-content:center; position:relative; flex-shrink:0; font-weight:600; font-size:14px; }
+.picker-head .close { position:absolute; left:12px; }
+.picker-grid { flex:1; min-height:0; overflow-y:auto; display:grid; grid-template-columns:repeat(3,1fr); gap:2px; align-content:start; }
+.pick { position:relative; aspect-ratio:3/4; background:#fff; border:1px solid #f1f1f3; display:flex; align-items:center; justify-content:center; }
+.pick img { width:90%; height:90%; object-fit:contain; }
+.pick .n { position:absolute; right:6px; top:6px; width:18px; height:18px; border-radius:50%; border:1.5px solid #fff; background:rgba(0,0,0,.18);
+  color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.pick.on { background:var(--pink-soft); }
+.pick.on .n { background:var(--pink); }
+.picker-foot { flex-shrink:0; height:56px; padding-bottom:var(--safe-bot); box-sizing:content-box; display:flex; align-items:center; gap:8px; padding-left:12px; padding-right:12px; border-top:1px solid var(--line); }
+.picker-foot .count { font-size:11px; color:var(--muted); }
+.add-btn { margin-left:auto; height:32px; padding:0 18px; border-radius:16px; background:var(--pink); color:#fff; font-size:12px; font-weight:700; }
+.add-btn:disabled { background:#F3C2D2; }
+
+/* ── Toast ── */
+.toast { position:absolute; left:50%; top:calc(var(--safe-top) + 120px); transform:translate(-50%,-6px); background:rgba(20,20,22,.88); color:#fff;
+  font-size:11px; font-weight:500; padding:8px 12px; border-radius:10px; z-index:90; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s;
+  display:flex; align-items:center; gap:10px; width:max-content; max-width:280px; text-align:center; line-height:1.35; }
+.toast.on { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+.toast button { color:#FF8FB3; font-weight:700; font-size:11px; white-space:nowrap; }
+
+/* 手機上 textarea 若字小於 16px，瀏覽器對焦時會整頁放大、版面跑掉（2026-12-09，Irene 反饋：
+   「手機上打字，畫面會 zoom in 太大，歪掉」）。只在手機斷點加大，桌機預覽維持原本比例。 */
+@media (max-width:480px) {
+  .input textarea { font-size:16px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   YMK DS 視覺套用　Sally　2026-12-14
+   來源：Figma -comp-YMK_320 › wardrobe › sophie › wardrobe_20261213 (7189:154765)
+   只改視覺（顏色／字級／字重／圓角／尺寸／間距）。PM 原本的 CSS 完整保留在上面，
+   這一段靠後載入覆蓋；要還原只要整段刪掉即可。流程與 JS 完全未動。
+   ══════════════════════════════════════════════════════════════════════════ */
+:root{
+  --pink:#F23B77;              /* brand/1st/100 */
+  --pink-2:#FA7C7C;            /* brand/2nd/50 */
+  --stage:#EAEAEA;             /* neutral_04 */
+  --ymk-ink:#333333;           /* black_swap/80 (33) */
+  --ymk-line:#EAEAEA;
+  --ymk-stroke:rgba(0,0,0,.15);
+  --ymk-chip-stroke:rgba(0,0,0,.2);
+  --ymk-pill-soft:#FFF5F5;     /* brand/4th/80 */
+  --ymk-switch-off:#979797;
+}
+body,.phone-frame{ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro",Inter,system-ui,sans-serif; }
+.phone-frame{ background:#EAEAEA; }
+
+/* ── 上方工具列：標題置中，History 用品牌漸層 ── */
+.topbar{ position:relative; height:38px; padding:0 10px; gap:10px; }
+.topbar .title{ position:absolute; left:0; right:0; text-align:center; font-size:15px; font-weight:500; color:var(--ymk-ink); pointer-events:none; }
+.topbar .pill{ position:relative; z-index:1; min-width:55px; text-align:center; padding:4px 8px; border-radius:30px; font-size:12px; font-weight:600;
+  background:linear-gradient(90deg,var(--pink-2),var(--pink)); }
+.icon-btn{ position:relative; z-index:1; width:30px; height:30px; color:var(--ymk-ink); }
+
+/* ── 照片區 200pt ── */
+.stage{ height:200px; background:var(--stage); }
+.stage .compare{ width:32px; height:32px; border-radius:39px; background:rgba(0,0,0,.5); }
+
+/* ── 面板：白底、上緣 12pt 圓角 ── */
+.panel-handle,.tabs,.filter-row,.scroll-area,.tray,.bottombar{ background:#fff; }
+.panel-handle{ height:25px; border-radius:12px 12px 0 0; color:var(--ymk-ink); }
+
+/* ── 分頁列 ── */
+.tabs{ gap:5px; padding:6px 10px 12px; }
+.tab{ font-size:12px; font-weight:600; color:var(--ymk-ink); padding:1px 6px; border-radius:44px; }
+.tab.on{ background:var(--pink); color:#fff; border-radius:26px; }
+
+/* ── My Wardrobe 區段標頭：篩選 chip + Mix & Match 開關 ── */
+.filter-row{ padding:0 11px 12px; }
+.filter-btn{ height:32px; padding:0 10px; gap:3px; border:.6px solid var(--ymk-chip-stroke); border-radius:16px;
+  background:transparent; box-shadow:none; font-size:11px; font-weight:600; color:#000; }
+.filter-btn .lead{ display:none; }
+.filter-btn svg{ width:16px; height:16px; }
+.filter-btn.active{ background:transparent; border-color:var(--pink); color:var(--pink); }
+.filter-menu{ left:11px; top:36px; border-radius:12px; }
+.filter-menu button{ font-size:11px; }
+
+/* 2026-12-17：順序改成「Mix & Match 文字 → 開關 → ?」（原本 ? 在開關前面） */
+.mode-wrap{ gap:6px; align-items:center; }
+.mode-label{ order:1; font-size:11px; font-weight:500; color:var(--ymk-ink); white-space:nowrap; }
+.help-btn{ order:3; width:12px; height:12px; border:1px solid #999; color:#999; font-size:8px; font-weight:600; }
+.mode-seg{ order:2; position:relative; flex-shrink:0; width:47px; height:20px; padding:0; border:0; border-radius:20px;
+  background:var(--ymk-switch-off); transition:background .2s; }
+.mode-seg::after{ content:""; position:absolute; left:1.5px; top:1.5px; width:28px; height:17px; border-radius:30px;
+  background:#fff; transition:transform .2s; }
+.mode-seg:has(#modeMix.on){ background:var(--pink); }
+.mode-seg:has(#modeMix.on)::after{ transform:translateX(16px); }
+.mode-seg button{ position:absolute; top:0; bottom:0; width:50%; padding:0; border-radius:20px; font-size:0;
+  background:none; box-shadow:none; z-index:1; }
+.mode-seg #modeSingle{ left:0; }
+.mode-seg #modeMix{ right:0; }
+.mode-seg button.on{ background:none; box-shadow:none; }
+
+/* ── 縮圖：圖片滿版 + 下緣白色類別標籤（name_2line 21pt / 7.5pt）── */
+.grid{ gap:12px 6px; }
+.tile{ aspect-ratio:70/88; border:.6px solid var(--ymk-stroke); border-radius:8px; }
+.tile:not(.action){ flex-direction:column; align-items:stretch; justify-content:flex-start; }
+/* （已由下方「縮圖改成照設計稿」那段取代） */
+/* （已由下方「縮圖改成照設計稿」那段取代） */
+.tile.action{ align-items:center; justify-content:center; gap:6px; font-size:9px; font-weight:500; line-height:9.8px; color:var(--ymk-ink); }
+.tile.action .plus{ width:20px; height:20px; }
+.tile.sel{ border:2px solid var(--pink); }
+.tile .badge-new{ font-size:8px; font-weight:600; border-radius:8px 0 8px 0; }
+
+/* ── 搭配列 bar_outfit 72pt ── */
+.tray{ height:72px; padding:0 10px 0 0; gap:10px; border-top:0; box-shadow:0 0 4px rgba(0,0,0,.2); }
+.tray-count{ width:42px; height:52px; margin-left:10px; border-radius:8px; background:var(--ymk-pill-soft);
+  color:#EC3F77; font-size:9px; font-weight:400; }
+.tray-count b{ font-size:13px; font-weight:600; }
+.tray-strip{ gap:6px; padding:0 0 0 6px; }
+.tray-empty{ font-size:10px; padding-left:6px; }
+.slot-cell{ width:42px; height:52px; border-radius:8px; border:.6px solid var(--ymk-stroke); }
+.slot-cell .x{ width:15px; height:15px; right:-5px; top:-5px; background:var(--ymk-ink); }
+.tryon{ width:87px; height:28px; padding:0 8px; border-radius:20px; background:var(--pink);
+  font-size:11px; font-weight:600; gap:6px; justify-content:center; }
+.tryon:disabled{ background:#F3C2D2; }
+.coin{ width:14px; height:14px; border-width:1px; }
+
+/* ── 底部列 320_bar_down_v 70pt ── */
+.bottombar{ height:30px; padding:8.5px 10px max(31px, var(--safe-bot)); box-sizing:content-box;
+  border-top:.5px solid var(--ymk-line); }
+
+/* ── 面板／彈窗 ── */
+.sheet{ border-radius:12px 12px 0 0; }
+.sheet-head{ height:38px; }
+.sheet-head .t{ font-size:15px; font-weight:500; color:var(--ymk-ink); }
+.sheet-subtitle{ font-size:11px; }
+.credit{ border-radius:20px; font-size:12px; font-weight:600; }
+.input{ border:.6px solid var(--ymk-stroke); border-radius:12px; }
+.insp-btn{ height:24px; border-radius:12px; font-size:11px; font-weight:500; }
+.gen-btn{ width:140px; height:28px; padding:0; border-radius:20px; background:var(--pink);
+  font-size:11px; font-weight:600; justify-content:center; }
+.gen-btn:disabled{ background:#F3C2D2; }
+.add-btn{ min-width:140px; height:28px; border-radius:20px; background:var(--pink); font-size:11px; font-weight:600; }
+.add-btn:disabled{ background:#F3C2D2; }
+.choice-opt{ border:.6px solid var(--ymk-stroke); border-radius:12px; }
+.choice-opt .dot{ border-radius:4px; border-width:1px; }
+.choice-opt .choice-text b{ font-size:12.5px; font-weight:600; }
+.choice-opt .choice-text span{ font-size:11px; }
+.sheet-foot{ justify-content:center; border-top:.5px solid var(--ymk-line); }
+.sheet-foot .add-btn{ margin-left:0; }
+.o-cell .box{ border-radius:8px; }
+.add-chip{ border-radius:16px; font-size:10px; font-weight:500; }
+
+/* ── 選圖頁 ── */
+.picker-head{ font-size:15px; font-weight:500; }
+.pick .n{ width:20px; height:20px; font-size:11px; font-weight:600; }
+
+/* ── Toast：iOS 規則（黑 50% + 背景模糊 4）── */
+.toast{ background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); font-size:12px; }
+
+/* ── YMK DS icons（2026-12-14，用 Figma plugin API exportAsync 從元件庫匯出）──
+   PM 原本的 inline SVG 保留在 DOM 裡，這一段只蓋掉外觀；整段刪掉就回到原樣。 */
+.panel-handle > svg,
+.tile.action .plus > svg,
+.filter-btn > svg:last-of-type { opacity:0; }
+.help-btn { font-size:0; }
+
+.panel-handle{ background-image:url("assets/icons/icon-panel-handle.svg");
+  background-repeat:no-repeat; background-position:center; background-size:12px 7px; }
+
+.filter-btn{ position:relative; padding-right:30px; }
+.filter-btn > svg:last-of-type{ width:16px; height:16px; }
+.filter-btn::after{ content:""; position:absolute; right:6px; top:50%; margin-top:-11px;
+  width:22px; height:22px; pointer-events:none; transition:transform .15s;
+  background:url("assets/icons/icon-chevron-down.svg") no-repeat center/22px 22px; }
+.filter-btn[aria-expanded="true"]::after{ transform:rotate(180deg); }
+
+.help-btn{ border:0; background:url("assets/icons/icon-help.svg") no-repeat center/12px 12px; }
+
+.tile.action .plus{ background:url("assets/icons/icon-plus.svg") no-repeat center/20px 20px; }
+
+.coin{ border:0; border-radius:0;
+  background:url("assets/images/img-ui-coin.png") no-repeat center/14px 14px; }
+
+/* ── 縮圖改成照設計稿：圖片滿版、名稱列用「覆蓋」在下緣，不是把圖擠上去 ──
+   （2026-12-14，對照 wardrobe_20261213 的 320_thumb_Wardrobe：
+     img 絕對定位填滿 70×88、name_2line absolute bottom、btn_thumb_zoom 左下 2.4/2.6） */
+.tile{ position:relative; overflow:hidden; }
+.tile:not(.action) > img{ position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; object-position:center top; padding:0; flex:none; min-height:0; }
+.tile:not(.action)::after{ content:""; position:absolute; left:2.4px; bottom:2.6px;
+  width:20px; height:20px; z-index:1; pointer-events:none;
+  background:url("assets/images/img-ui-tile-corner.png") no-repeat center/20px 20px; }
+.tile:not(.action) .slot{
+  position:absolute; left:0; right:0; bottom:0; z-index:2;
+  display:block; height:21px; line-height:21px; width:auto;
+  background:#fff; border:0; border-radius:0; color:var(--ymk-ink);
+  font-size:7.5px; font-weight:400; text-align:center; padding:0 4px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tile.action::after{ content:none; }
+.tile.sel .slot, .tile.worn .slot{ background:#fff; }
+/* ── 縮圖裁切（2026-12-14 第二版）──
+   原本整批 scale(1.3) 放大，長裙／靴子會被切掉。改成在素材端重新裁框：
+   每張圖偵測單品外框，依格子比例置中、留 7% 邊，原圖保留在 assets/images/original/。
+   template 照 Figma 320_thumb_Wardrobe：圖 70×67，品名列 21pt 接在下面（不壓到圖）。 */
+.tile.template > img{ bottom:21px; height:auto; }
+
+/* ── 單品格不顯示類別標籤（2026-12-14 Sophie 決定）──
+   template（HOT／New／Costume／Everyday）的 .slot 是「品名」不是類別，維持顯示。
+   單品格沒有標籤後，左下角的放大鏡就會露出來，與設計稿一致。 */
+.tile:not(.action):not(.template) .slot{ display:none; }
+
+/* ── Lobby 照 Figma v6.50_hair retouch_lobby（2026-12-14）──
+   功能列 74pt（icon 30、無圓底）、分類列 70pt、照片區因此是 468pt。 */
+.launcher-topbar{ height:38px; }
+.launcher-features{ height:74px; padding:14px 0 16px 4px; gap:0; align-items:flex-start; }
+.launcher-feature{ width:57px; gap:4px; font-size:8.5px; font-weight:400; letter-spacing:-.2px;
+  color:#424242; line-height:1.15; }
+.launcher-feature .ico{ width:30px; height:30px; border-radius:0; background:none; }
+.launcher-feature .ico img{ display:block; width:30px; height:30px; }
+.launcher-feature.active .ico{ background:none; }
+.launcher-feature.active{ color:#424242; }
+.launcher-feature .badge{ right:8px; top:-1px; width:13px; height:13px; padding:0; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:600; line-height:1; }
+.launcher-sep{ flex-shrink:0; height:44px; padding:0 12px; display:flex; align-items:center; }
+.launcher-sep::before{ content:""; display:block; width:1.5px; height:100%; border-radius:3px; background:#d8d8d8; }
+.launcher-tabs{ height:40px; padding:10px 12px var(--safe-bot); box-sizing:content-box;
+  gap:8px; justify-content:center; border-top:.5px solid #eaeaea; align-items:flex-start; }
+.launcher-tab{ padding:3px 8px; border-radius:20px; font-size:11.5px; font-weight:500;
+  letter-spacing:0; color:#424242; }
+.launcher-tab.active{ background:#f675a01a; color:var(--pink); font-weight:700; }
+
+/* Lobby 上方列：左 back／照片／換臉，中間 undo／redo，右 Save（照 320_bar_top_v） */
+.launcher-topbar{ position:relative; padding:0 10px 0 4px; justify-content:space-between; }
+.launcher-topbar .lb-left{ display:flex; align-items:center; gap:10px; }
+.launcher-topbar .lb-centre{ position:absolute; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:6px; }
+.launcher-topbar .lb-redo{ transform:scaleX(-1); }
+.launcher-tool{ width:30px; height:30px; }
+.launcher-tool img{ display:block; width:30px; height:30px; }
+.launcher-save{ position:relative; z-index:1; height:auto; min-width:55px; justify-content:center;
+  padding:4px 8px; border-radius:30px; background:var(--pink); font-size:12px; font-weight:600; margin-left:0; }
+
+/* 照片區右上 view_icons（照 DS）：lobby 兩顆（fine tune + compare 0.3），room 只有 compare */
+.launcher-photo .view-icons{ position:absolute; right:10px; top:10px; display:flex; align-items:center;
+  gap:4px; padding:5px; border-radius:39px; background:rgba(0,0,0,.5); }
+.launcher-photo .view-icons img{ display:block; width:22px; height:22px; }
+.stage .compare{ width:32px; height:32px; padding:5px; border-radius:39px; background:rgba(0,0,0,.5);
+  background-image:url("assets/icons/icon-compare.svg"); background-repeat:no-repeat;
+  background-position:center; background-size:22px 22px; }
+.stage .compare > svg{ display:none; }
+/* 功能列的 N 角標照設計稿放在 icon 左上（tag_fr_ico left -13.5 + tag 8 → 項目左緣 8pt） */
+.launcher-feature .badge{ left:8px; right:auto; }
+
+/* N／New 角標改用 DS 圖檔（tag_fr_n 13x13 #FF38A2、tag_thumb_new 34x12），不再用 CSS 畫 */
+.launcher-feature .badge{ left:8px; right:auto; top:0; width:13px; height:13px; padding:0;
+  border-radius:0; background:url("assets/icons/icon-tag-new-dot.svg") no-repeat center/13px 14px;
+  font-size:0; color:transparent; }
+.tile .badge-new{ left:-1px; top:-1px; width:34px; height:12px; padding:0; border-radius:0;
+  background:url("assets/icons/icon-tag-thumb-new.svg") no-repeat left top/34px 12px;
+  font-size:0; color:transparent; }
+
+/* ── 逐項對照設計稿後修正（2026-12-14）── */
+/* 1 room 上方列的照片 icon：原本是 PM 自繪，換成 DS btn_bar_photo */
+.topbar > .icon-btn{ background:url("assets/icons/icon-bar-photo.svg") no-repeat center/30px 30px; }
+.topbar > .icon-btn > svg{ display:none; }
+/* 2 性別切換：整顆換成 DS toggle_f_m（52x28，SVG 含 3pt 陰影邊界故為 58x34） */
+.stage .gender{ left:7px; bottom:7px; width:58px; height:34px; padding:0; border-radius:0;
+  background:url("assets/images/img-ui-toggle-gender.png") no-repeat center/58px 34px; box-shadow:none; }
+.stage .gender > span{ display:none; }
+/* 3 搭配列的 X：原本被 overflow 裁掉，給捲動區留出上緣空間；圖示換成 DS btn_thumb_X */
+.tray-strip{ padding:7px 7px 0 6px; }
+.slot-cell .x{ width:15px; height:15px; right:-5px; top:-5px; border-radius:0; background:none;
+  background-image:url("assets/icons/icon-remove-slot.svg"); background-repeat:no-repeat;
+  background-position:center; background-size:15px 15px; font-size:0; }
+.slot-cell .x > svg{ display:none; }
+/* 5 底部列：X 與勾換成 DS，勾依設計稿為 30% 停用 */
+.bottombar > button:first-child{ width:30px; height:30px;
+  background:url("assets/icons/icon-bar-close.svg") no-repeat center/30px 30px; }
+.bottombar > button:last-child{ width:30px; height:30px; opacity:.3;
+  background:url("assets/icons/icon-bar-done.svg") no-repeat center/30px 30px; }
+.bottombar > button > svg{ display:none; }
+
+/* ── Save pieces 面板：逐項對照 sheet_saveas (7202:776530) ── */
+#choiceSheet .helper{ font-size:11px; line-height:1.35; color:var(--ymk-ink); text-align:left;
+  margin:0 0 10px; }
+#choiceSheet .sheet-body{ padding:10px 15px 6px; }
+.choice-opt{ gap:6px; align-items:flex-start; width:290px; padding:10px;
+  border:.6px solid rgba(0,0,0,.15); border-radius:8px; background:#fff; margin-top:10px; }
+.choice-opt.on{ background:#fff; border-color:rgba(0,0,0,.15); }   /* 選中不換底色，只換記號 */
+.choice-opt .dot{ width:18px; height:18px; flex-shrink:0; margin:0; border:0; border-radius:0;
+  background:url("assets/icons/icon-radio-off.svg") no-repeat center/18px 18px; }
+.choice-opt.on .dot{ background:url("assets/icons/icon-radio-on.svg") no-repeat center/18px 18px; }
+.choice-opt .dot svg{ display:none !important; }
+.choice-opt .choice-text b{ font-size:13px; font-weight:600; color:var(--ymk-ink); margin-bottom:6px; }
+.choice-opt .choice-text span{ font-size:11px; line-height:1.3; color:#424242; }
+#choiceSheet .sheet-foot{ padding:12px 14px 27px; justify-content:center; border-top:0; }
+#choiceSheet .add-btn{ width:140px; min-width:0; height:28px; padding:0; border-radius:20px;
+  background:var(--pink); font-size:11px; font-weight:600; margin-left:0; }
+
+/* 所有面板的 ✕ 換成 DS btn_bar_X（30pt 框、15pt 字形、1.2 線寬） */
+.sheet-head .close, .picker-head .close{ width:30px; height:30px; left:4px;
+  background:url("assets/icons/icon-bar-close.svg") no-repeat center/30px 30px; }
+.sheet-head .close > svg, .picker-head .close > svg{ display:none; }
+
+/* ── 生成中遮罩（照片上）：對照 Frame 75629 的 ing ──
+   DS 規則是黑 80% 遮罩、白字；原本 PM 是白色半透明＋深色字。 */
+#genOverlay{ background:rgba(0,0,0,.8); -webkit-backdrop-filter:none; backdrop-filter:none; gap:8px; }
+#genOverlay .sparkle{ width:30px; height:30px; }
+#genOverlay .label{ font-size:12px; font-weight:400; color:#fff; }
+#genOverlay .hint{ font-size:12px; color:#fff; }
+#genOverlay .bar{ width:160px; height:4px; background:rgba(255,255,255,.25); border-radius:2px; }
+#genOverlay .bar i{ background:#ff38a2; border-radius:2px; }
+
+/* ── Analyzing 卡（Save pieces 裡）：對照 analyzing (7202:784698) ──
+   白卡 270 寬、radius 10、padding 15、gap 12；照片 120x150.86 radius 17.14；
+   標題 13pt Semibold；進度條 6pt；設計稿上沒有 ✦ 與下方提示。 */
+#uploadAnalyzeOverlay{ background:rgba(0,0,0,.5); -webkit-backdrop-filter:none; backdrop-filter:none; gap:12px; }
+#uploadAnalyzeOverlay::before{ content:""; position:absolute; left:50%; top:50%;
+  transform:translate(-50%,-50%); width:270px; height:227px; background:#fff; border-radius:10px; }
+#uploadAnalyzeOverlay > *{ position:relative; z-index:1; }
+#uploadAnalyzePhoto{ width:120px !important; height:151px !important; border-radius:17px !important;
+  background:#f2f2f5; object-fit:cover; margin:0 !important; box-shadow:none !important; }
+#uploadAnalyzeOverlay .sparkle, #uploadAnalyzeOverlay .hint{ display:none; }
+#uploadAnalyzeOverlay .label{ font-size:13px; font-weight:600; color:var(--ymk-ink); }
+#uploadAnalyzeOverlay .bar{ width:240px; height:6px; background:#e8e8eb; border-radius:3px; }
+#uploadAnalyzeOverlay .bar i{ background:#ec3f77; border-radius:3px; }
+
+/* ── Mix & Match 說明頁：照 card (7233:275908) ──
+   白卡貼齊底部、上緣圓角 11.85；標題 18pt Semibold 品牌粉置中；內文 12pt／行高 18；
+   沒有 ✕，改用 188x32 的 Got it。 */
+#helpSheet{ border-radius:11.85px 11.85px 0 0; }
+#helpSheet .close{ display:none; }
+#helpSheet .sheet-head{ height:auto; padding:17.78px 0 0; justify-content:center; }
+#helpSheet .sheet-head .t{ font-size:18px; font-weight:600; color:var(--pink); text-align:center; }
+#helpSheet .help-body{ padding:9px 18px 0 !important; overflow:visible; }
+#helpSheet .help-body h3{ font-size:12px; font-weight:600; color:var(--ymk-ink); margin:0 0 9px; }
+#helpSheet .help-body p{ font-size:12px; line-height:18px; color:var(--ymk-ink); margin:0 0 9px; }
+#helpSheet .help-body ul{ font-size:12px; line-height:18px; color:var(--ymk-ink); padding-left:15px; }
+#helpSheet .help-body li{ margin-bottom:9px; }
+#helpSheet .help-body li b{ font-weight:600; color:var(--ymk-ink); }
+#helpSheet .help-foot{ flex-shrink:0; display:flex; justify-content:center;
+  padding:9px 0 calc(30px + var(--safe-bot)); }
+#helpSheet .got-it{ width:188px; height:32px; border-radius:20px; background:var(--pink);
+  color:#fff; font-size:15px; font-weight:600; display:flex; align-items:center; justify-content:center; }
+
+/* ── 生成中（Processing）：照 Sophie 提供的 YMK 現況截圖量測 ──
+   遮罩黑 50%（量得 #757575 疊在 #eaeaea 上）；文字框 277.5x43.5、黑 75%（量得 #1d1d1d）；
+   粉線 2.5pt、往下帶漸層拖影，上下來回掃。 */
+#genOverlay{ background:rgba(0,0,0,.5); -webkit-backdrop-filter:none; backdrop-filter:none;
+  justify-content:center; gap:0; overflow:hidden; }
+#genOverlay .sparkle, #genOverlay .bar{ display:none; }
+#genOverlay::before{ content:""; position:absolute; left:0; right:0; top:0; height:2.5px;
+  background:#ff38a2; box-shadow:0 6px 10px -2px rgba(255,56,162,.55);
+  animation:ymk-scan 2.6s ease-in-out infinite; }
+@keyframes ymk-scan{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(197.5px); } }
+#genOverlay .proc-box{ position:relative; z-index:1; width:277.5px; min-height:43.5px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  padding:6px 10px; border-radius:8px; background:rgba(0,0,0,.75); }
+#genOverlay .label, #genOverlay .hint{ font-size:12px; font-weight:400; color:#fff;
+  line-height:16px; text-align:center; }
+
+/* ── chip_filter_all ＋ history_dropdown（照 Figma 7233-277960，2026-12-14）──
+   1) chip 文字區固定 75px、整顆固定 121.2px，換類別寬度不會跳
+   2) 展開行為 sync YMK History 選單：chip 原地變成面板第一列（粉底 + 箭頭朝上），
+      其餘選項接在下面；點第一列收合，點其他列切換。 */
+.filter-btn{
+  width:121.2px; height:32px; padding:0 10.6px; gap:3px;
+  justify-content:flex-start;
+  border:.6px solid rgba(0,0,0,.2); border-radius:16px;
+  background:#fff; box-shadow:none;
+  font-family:"SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:11px; font-weight:590; color:#000;
+}
+.filter-btn.active{ background:#fff; border-color:rgba(0,0,0,.2); color:#000; }
+.filter-btn > svg:last-of-type{ display:none; }
+.filter-btn > span:not(.lead){
+  flex:0 0 75px; width:75px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.filter-btn::after{ right:10.6px; }
+.filter-btn[aria-expanded="true"]{ visibility:hidden; }
+
+.filter-menu{
+  left:11px; top:0; width:121.2px; min-width:0; padding:0;
+  background:#fff; border:.6px solid rgba(0,0,0,.15); border-radius:16px;
+  box-shadow:0 5px 15px 0 rgba(0,0,0,.15);
+  overflow:hidden; z-index:40;
+}
+.filter-menu button{
+  width:100%; display:flex; align-items:center; justify-content:flex-start; gap:4px;
+  padding:10px 9.4px; text-align:left;
+  font-family:"SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:11px; font-weight:590; color:#000;
+}
+.filter-menu button.on{ color:#000; font-weight:590; }
+.filter-menu button .ck{ display:none; }
+.filter-menu button > span:nth-of-type(2){
+  flex:0 0 75px; width:75px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.filter-menu button .n{
+  margin-left:0; flex-shrink:0; box-sizing:border-box;
+  min-width:20px; width:22px; display:flex; align-items:center; justify-content:center;
+  padding:1px 4px 2px; border-radius:9px; background:rgba(0,0,0,.05);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+  font-family:"SF Pro Text",-apple-system,system-ui,sans-serif;
+  font-size:9px; font-weight:600; color:rgba(0,0,0,.8);
+}
+/* 第一列＝目前選的項目 */
+.filter-menu button.cur{ background:rgba(242,59,119,.07); padding:5px 9.4px; }
+.filter-menu button.cur .n{ display:none; }
+.filter-menu button.cur::after{
+  content:""; width:22px; height:22px; flex-shrink:0; transform:rotate(180deg);
+  background:url("assets/icons/icon-chevron-down.svg") no-repeat center/22px 22px;
+}
+
+/* ── Edit with prompt 面板（照 Figma panel_prompt 7201:712280，2026-12-14）──
+   set：padding 10/15/18、gap 10；input 290 寬、radius 8、border .6；
+   輸入框下緣左邊是 ico_input_inspiration 24、右邊是 btn_thumb_X 20；
+   Generate 140×28；上方 credit 改成 DS 的 c+（黑 8% 底 + icon_credit_big 20）。 */
+#sheet .sheet-head .t{ font-weight:510; }
+#sheet .credit{ right:10px; gap:3px; background:rgba(0,0,0,.08); border-radius:14.222px;
+  padding:1px 10px 1px 1px; font-size:13px; font-weight:510; color:#333; }
+#sheet .credit .coin{ width:20px; height:20px; border:0; border-radius:0;
+  background:url("assets/images/img-ui-coin-sheet.png") no-repeat center/20px 20px; }
+#sheet .sheet-subtitle{ padding:10px 15px 0; margin:0; font-size:11px; font-weight:400; color:#333; }
+#sheet .sheet-body{ display:flex; flex-direction:column; align-items:center; gap:10px;
+  padding:10px 15px 18px; }
+#sheet .compose{ width:100%; display:block; }
+#sheet .input{ width:290px; margin:0 auto; display:flex; flex-direction:column;
+  border:.6px solid rgba(0,0,0,.15); border-radius:8px; background:#fff; padding:8px 10px; }
+#sheet .input textarea{ height:56px; padding:0; border-radius:0;
+  font-size:12px; line-height:normal; color:#333; }
+#sheet .input-foot{ width:100%; height:24px; padding:0;
+  display:flex; align-items:center; justify-content:flex-start; }
+#sheet .insp-btn{ width:24px; height:24px; padding:0; border-radius:0; font-size:0;
+  background:url("assets/icons/icon-inspiration.svg") no-repeat center/24px 24px; }
+#sheet .insp-btn:active{ opacity:.6; }
+#sheet .clear-btn{ right:10px; top:auto; bottom:8px; width:20px; height:20px;
+  border-radius:0; background:url("assets/icons/icon-remove-slot.svg") no-repeat center/20px 20px; }
+#sheet .clear-btn > svg{ display:none; }
+#sheet .err-msg{ margin:0; }
+#sheet .gen-btn{ margin:5px 0 0; gap:2px; font-weight:590; }
+#sheet .gen-btn .coin{ margin-left:7px; }
+#sheet .helper{ margin:0; font-size:11px; font-weight:400; color:#333; }
+
+/* ── 選圖頁（照 Figma v6.48_C_02 7202:770882，2026-12-14）──
+   bar 38；相簿列 87×57／radius 4／gap 5.93；照片 105×105 方格、列距 2.67；
+   選取角標 18pt 粉圓 + 白字序號（未選沒有角標）；
+   下方 select_panel＝提示字（12pt）+ 已選 58pt 縮圖列；確認鈕搬到右上角 btn_bar_v。 */
+.picker-head{ height:38px; color:#333; }
+.picker-head .apply{ position:absolute; right:4px; width:30px; height:30px;
+  background:url("assets/icons/icon-bar-done.svg") no-repeat center/30px 30px; }
+.picker-head .apply:disabled{ opacity:.3; cursor:default; }
+
+.album-row{ flex-shrink:0; display:flex; gap:5.93px; align-items:flex-start;
+  padding:13px 8.89px 21.6px; overflow-x:auto; scrollbar-width:none; }
+.album-row::-webkit-scrollbar{ display:none; }
+.album{ flex-shrink:0; display:flex; flex-direction:column; gap:2.96px; }
+.album .cover{ position:relative; width:87px; height:57px; border-radius:4px;
+  background-size:cover; background-position:center; overflow:hidden; }
+.album.on .cover::before{ content:""; position:absolute; inset:0; background:rgba(0,0,0,.6); }
+.album.on .cover::after{ content:""; position:absolute; left:50%; top:50%;
+  width:25.5px; height:18.4px; margin:-9.2px 0 0 -12.75px;
+  background:url("assets/icons/icon-album-check.svg") no-repeat center/25.5px 18.4px; }
+.album .nm{ font-size:11px; font-weight:400; color:#333; }
+.album.on .nm{ font-weight:700; }
+
+.picker-grid{ gap:2.67px 2.5px; }
+.pick{ aspect-ratio:1; border:0; background:#f5f5f5; }
+.pick img{ width:100%; height:100%; object-fit:cover; }
+.pick.on{ background:#f5f5f5; }
+.pick .n{ right:4px; top:4px; width:18px; height:18px; border:0; background:none;
+  font-size:10px; font-weight:590; }
+.pick.on .n{ background:var(--pink); }
+
+.picker-foot{ height:auto; display:block; padding:0; border-top:0; }
+.picker-foot .sel-hint{ border-top:.5px solid rgba(0,0,0,.2); background:#fff;
+  padding:8px 16px; font-size:12px; font-weight:400; color:#151519; text-align:center; }
+.picker-foot .sel-list{ display:flex; gap:12px; align-items:center; background:#fff;
+  padding:10px 10px 32px; min-height:58px; overflow-x:auto; scrollbar-width:none; }
+.picker-foot .sel-list::-webkit-scrollbar{ display:none; }
+.sel-thumb{ position:relative; flex-shrink:0; width:58px; height:58px;
+  border:1px solid rgba(0,0,0,.15); }
+.sel-thumb img{ width:100%; height:100%; object-fit:cover; }
+.sel-thumb .x{ position:absolute; right:-5px; top:-5px; width:15px; height:15px;
+  background:url("assets/icons/icon-remove-slot.svg") no-repeat center/15px 15px; }
+
+/* ── 2026-12-14 補：卷軸 + 相簿封面取景 ──
+   1) 桌機瀏覽器的實體卷軸會吃掉 15px，照片格就從 105 變成 100、間距看起來變寬。
+      畫面裡所有會捲動的區塊統一隱藏卷軸（.scroll-area 本來就有）。
+   2) 相簿封面是直式人像，cover 置中會剛好切到裙子／牆面，看起來像空的；改成靠上取景。 */
+.picker-grid, .sheet-body, .album-row, .picker-foot .sel-list, .tray-strip{
+  scrollbar-width:none; -ms-overflow-style:none; }
+.picker-grid::-webkit-scrollbar, .sheet-body::-webkit-scrollbar,
+.album-row::-webkit-scrollbar, .picker-foot .sel-list::-webkit-scrollbar,
+.tray-strip::-webkit-scrollbar{ display:none; width:0; height:0; }
+.album .cover{ background-position:center 20%; }
+
+/* ── Save as 面板補正（sheet_saveas 7202:776530，2026-12-14）──
+   這張 sheet 的上圓角是 16 不是 12（panel_prompt 才是 12）；
+   說明文字與第一張卡的間距照設計稿 10。 */
+#choiceSheet{ border-radius:16px 16px 0 0; }
+#choiceSheet .helper{ margin:0; }
+
+/* ── Save pieces／Review photo 的卡片（照 Figma 7202:784034 裡的 panel_prompt override）──
+   2026-12-14 Sophie：選取記號畫錯了。正確是 320_thumb_Wardrobe 70×88 標準縮圖，
+   品名列 21pt 在卡片內，選取用 WIP_btn_thumb_select 18pt 放右上 4/4（原本是左上 16pt 綠勾）。
+   清單 wrap、gap 6、寬 298；未選的用同一顆元件的未選 variant，圖再壓淡一點。 */
+#detectSheet .sheet-body{ display:flex; flex-direction:column; align-items:center;
+  gap:10px; padding:10px 15px 0; }
+#detectSheet .helper{ margin:0; font-size:11px; font-weight:400; line-height:1.35;
+  color:#333; text-align:center; }
+#detectGrid{ display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; width:298px; }
+#detectGrid .o-cell{ position:relative; width:70px; height:88px; padding:0; overflow:hidden;
+  border:.593px solid rgba(0,0,0,.15); border-radius:8px; background:#fff; }
+#detectGrid .o-cell .box{ position:absolute; inset:0 0 21px; margin:0; border-radius:0;
+  display:block; background:#fff; aspect-ratio:auto; }
+#detectGrid .o-cell .box img{ width:100%; height:100%; object-fit:cover; }
+#detectGrid .o-cell > div:not(.box){ position:absolute; left:0; right:0; bottom:0; z-index:1;
+  height:21px; padding:0 8px; background:#fff;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  font-size:7.5px; font-weight:400; line-height:8.5px; color:#333; text-align:center; }
+#detectGrid .o-cell .keepCheck{ left:auto; right:4px; top:4px; z-index:2;
+  width:18px; height:18px; border-radius:0; display:block;
+  background:url("assets/icons/icon-radio-on.svg") no-repeat center/18px 18px; }
+#detectGrid .o-cell .keepCheck > svg{ display:none; }
+#detectGrid .o-cell.excluded .keepCheck{ display:block;
+  background-image:url("assets/icons/icon-radio-off.svg"); }
+#detectGrid .o-cell.excluded .box{ opacity:.4; }
+#detectSheet .sheet-foot{ padding:12px 15px 27px; justify-content:center; border-top:0; }
+#detectSheet .add-btn{ width:140px; min-width:0; height:28px; padding:0; border-radius:20px;
+  background:var(--pink); font-size:11px; font-weight:590; margin-left:0; }
+#detectSheet .add-btn:disabled{ background:#F3C2D2; }
+/* 2026-12-17 Save pieces 文案定案（Irene 選）：Skip ＋「Save N item(s)」兩顆並排；只在 Save pieces（prompt）出現，Review photo 不變 */
+#detectSheet .sheet-foot{ gap:10px; }
+#detectSheet .skip-btn{ width:120px; height:28px; border-radius:20px; border:1px solid #D9D9D9;
+  background:#fff; color:#333; font-size:11px; font-weight:590; }
+#detectSheet.pieces .add-btn{ width:120px; }
+body.bare .phone-frame{ border-radius:0 !important; box-shadow:none !important; }
+body.bare .device-wrap{ background:#000; }
+</style>
+</head>
+<body>
+<div class="device-wrap">
+
+  <div class="phone-frame" id="frame">
+    <div class="status-bar"><span class="sb-time">10:32</span><span class="sb-right"><svg class="sb-sig" width="17" height="11" viewBox="0 0 17 11" fill="#000"><rect x="0" y="7.5" width="3" height="3.5" rx="1"/><rect x="4.4" y="5.5" width="3" height="5.5" rx="1"/><rect x="8.8" y="3" width="3" height="8" rx="1"/><rect x="13.2" y="0" width="3" height="11" rx="1"/></svg><span class="sb-net">4G</span><span class="sb-batt"><b>100</b></span></span></div>
+
+    <div class="launcher" id="launcher">
+      <div class="launcher-topbar">
+        <div class="lb-left" aria-hidden="true">
+          <span class="launcher-tool"><img src="assets/icons/icon-launcher-tool-01.svg" alt="" width="30" height="30"></span>
+          <span class="launcher-tool"><img src="assets/icons/icon-bar-photo.svg" alt="" width="30" height="30"></span>
+          <span class="launcher-tool"><img src="assets/icons/icon-launcher-tool-02.svg" alt="" width="30" height="30"></span>
+        </div>
+        <div class="lb-centre" aria-hidden="true">
+          <span class="launcher-tool"><img src="assets/icons/icon-launcher-tool-03.svg" alt="" width="30" height="30"></span>
+          <span class="launcher-tool lb-redo"><img src="assets/icons/icon-launcher-tool-03.svg" alt="" width="30" height="30"></span>
+        </div>
+        <span class="launcher-save" aria-hidden="true">Save</span>
+      </div>
+
+      <div class="launcher-photo">
+        <img src="assets/images/img-preview-original-01.jpg" alt="" onerror="this.onerror=null;this.src='https://picsum.photos/seed/preview-original-01/400/500'">
+        <div class="view-icons" aria-hidden="true">
+          <img src="assets/images/img-ui-view-01.png" alt="" width="22" height="22">
+          <img src="assets/icons/icon-compare.svg" alt="" width="22" height="22">
+        </div>
+      </div>
+
+      <div class="launcher-controls">
+        <div class="launcher-features">
+          <div class="launcher-sep" aria-hidden="true"></div>
+          <button type="button" onclick="enterRoom()" aria-label="Open AI Wardrobe" class="launcher-feature active">
+            <span class="badge">N</span>
+            <span class="ico"><img src="assets/icons/icon-feature-ai-wardrobe.svg" alt="" width="30" height="30"></span>
+            <span>AI Wardrobe</span>
+          </button>
+          <div aria-hidden="true" class="launcher-feature">
+                        <span class="ico"><img src="assets/icons/icon-feature-clothes.svg" alt="" width="30" height="30"></span>
+            <span>Clothes</span>
+          </div>
+          <div aria-hidden="true" class="launcher-feature">
+                        <span class="ico"><img src="assets/icons/icon-feature-accessories.svg" alt="" width="30" height="30"></span>
+            <span>Accessories</span>
+          </div>
+          <div aria-hidden="true" class="launcher-feature">
+                        <span class="ico"><img src="assets/icons/icon-feature-ai-nails.svg" alt="" width="30" height="30"></span>
+            <span>AI Nails</span>
+          </div>
+          <div class="launcher-sep" aria-hidden="true"></div>
+          <div aria-hidden="true" class="launcher-feature">
+                        <span class="ico"><img src="assets/icons/icon-feature-crop-rotate.svg" alt="" width="30" height="30"></span>
+            <span>Crop &amp; Rotate</span>
+          </div>
+        </div>
+        <div class="launcher-tabs" aria-hidden="true">
+          <span class="launcher-tab">BEAUTIFY</span>
+          <span class="launcher-tab">BODY</span>
+          <span class="launcher-tab">HAIR</span>
+          <span class="launcher-tab active">FASHION</span>
+          <span class="launcher-tab">EDIT</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="app-top">
+      <div class="topbar">
+        <span class="icon-btn" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="9" cy="10" r="2"></circle><path d="M4 18l5-5 4 4 3-3 4 4"></path></svg>
+        </span>
+        <span class="pill">History</span>
+        <span class="title">Wardrobe</span>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <img class="photo" id="photo" alt="Preview photo" src="assets/images/img-preview-original-01.jpg" onerror="this.onerror=null;this.src='https://picsum.photos/seed/preview-original-01/400/500'">
+      <span class="sim-chip" id="simChip" style="display: none;">Simulated result</span>
+      <span class="compare" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M12 4v16"></path></svg>
+      </span>
+      <div class="gender" aria-hidden="true">
+        <span class="on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="9" r="5"></circle><path d="M12 14v8M9 19h6"></path></svg></span>
+        <span style="color:var(--pink)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10" cy="14" r="5"></circle><path d="M14 10l6-6M15 4h5v5"></path></svg></span>
+      </div>
+      <div class="gen-overlay" id="genOverlay" role="status" aria-live="polite">
+        <svg class="sparkle" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.6L19.5 9.4l-5.7 1.8L12 17l-1.8-5.8L4.5 9.4l5.7-1.8z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg>
+        <div class="proc-box">
+          <div class="label" id="genLabel">Designing your items… (1/2)</div>
+          <div class="hint">You can leave — results will be in History.</div>
+        </div>
+        <div class="bar"><i id="genBar"></i></div>
+      </div>
+    </div>
+
+    <div class="panel-handle" aria-hidden="true">
+      <svg width="12" height="7" viewBox="0 0 12 7" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l5 5 5-5"></path></svg>
+    </div>
+    <div class="tabs" id="tabs" role="tablist"><button class="tab on" type="button" role="tab">My Wardrobe</button><button class="tab" type="button" role="tab">HOT</button><button class="tab" type="button" role="tab">New</button><button class="tab" type="button" role="tab">Costume</button><button class="tab" type="button" role="tab">Everyday</button></div>
+    <div class="filter-row" id="filterRow">
+      <div class="chip-row" id="chipRow" role="tablist" aria-label="Filter by category"></div>
+      <button type="button" class="filter-btn" id="filterBtn" aria-haspopup="listbox" aria-expanded="false" onclick="toggleFilter(event)" style="display: flex;"><span class="lead"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"></path></svg></span><span>All categories</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <div class="filter-menu" id="filterMenu" role="listbox"><button class="on" type="button" role="option"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12l5 5L20 6"></path></svg></span><span>All categories</span><span class="n">11</span></button><button type="button" role="option"><span class="ck"></span><span>Tops</span><span class="n">1</span></button><button type="button" role="option"><span class="ck"></span><span>Bottoms</span><span class="n">2</span></button><button type="button" role="option"><span class="ck"></span><span>One-pieces</span><span class="n">1</span></button><button type="button" role="option"><span class="ck"></span><span>Outerwear</span><span class="n">1</span></button><button type="button" role="option"><span class="ck"></span><span>Shoes</span><span class="n">2</span></button><button type="button" role="option"><span class="ck"></span><span>Bags</span><span class="n">1</span></button><button type="button" role="option"><span class="ck"></span><span>Accessories</span><span class="n">3</span></button></div>
+    </div>
+      
+
+    <div class="scroll-area" id="scroll-area">
+      <div class="grid" id="grid"><button class="tile action" type="button" data-tab="My Wardrobe"><span class="plus"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"></path></svg></span><span>Upload Photo</span></button><button class="tile action" type="button" data-tab="My Wardrobe"><svg class="ai" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.6L19.5 9.4l-5.7 1.8L12 17l-1.8-5.8L4.5 9.4l5.7-1.8z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg><span>Edit with prompt</span><span class="badge-new">New</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Cream cable-knit cardigan, Top"><img src="assets/images/img-item-cardigan-01.jpg" alt="Cream cable-knit cardigan" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-cardigan-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Top</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Black barrel trousers, Bottom"><img src="assets/images/img-item-trousers-01.jpg" alt="Black barrel trousers" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-trousers-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Bottom</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Cream midi skirt, Bottom"><img src="assets/images/img-item-skirt-cream-01.jpg" alt="Cream midi skirt" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-skirt-cream-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Bottom</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Grey double-breasted blazer, Outerwear"><img src="assets/images/img-item-blazer-01.jpg" alt="Grey double-breasted blazer" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-blazer-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Outerwear</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Black slouch boots, Shoes"><img src="assets/images/img-item-boots-01.jpg" alt="Black slouch boots" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-boots-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Shoes</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Pink pumps, Shoes"><img src="assets/images/img-item-heels-pink-01.jpg" alt="Pink pumps" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-heels-pink-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Shoes</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Gold slip dress, One-piece"><img src="assets/images/img-item-dress-gold-01.jpg" alt="Gold slip dress" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-dress-gold-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">One-piece</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Black woven hobo bag, Bag"><img src="assets/images/img-item-bag-01.jpg" alt="Black woven hobo bag" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-bag-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Bag</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Black oval sunglasses, Sunglasses"><img src="assets/images/img-item-sunglasses-01.jpg" alt="Black oval sunglasses" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-sunglasses-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Sunglasses</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Gold hoop earrings, Earrings"><img src="assets/images/img-item-earrings-01.jpg" alt="Gold hoop earrings" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-earrings-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Earrings</span></button><button class="tile" type="button" data-tab="My Wardrobe" aria-label="Gold watch, Watch"><img src="assets/images/img-item-watch-01.jpg" alt="Gold watch" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-watch-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Watch</span></button><div class="section-divider" data-tab="HOT"></div><button class="tile template" type="button" data-tab="HOT" aria-label="Peacock Cocktail, One-piece"><img src="assets/images/img-item-hot-peacock-cocktail-01.jpg" alt="Peacock Cocktail" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-peacock-cocktail-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Peacock Cocktail</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Red Disco, One-piece"><img src="assets/images/img-item-hot-red-disco-01.jpg" alt="Red Disco" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-red-disco-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Red Disco</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Festive Culottes Set, One-piece"><img src="assets/images/img-item-hot-festive-culottes-set-01.jpg" alt="Festive Culottes Set" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-festive-culottes-set-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Festive Culottes Set</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Red Bow Mini, One-piece"><img src="assets/images/img-item-hot-red-bow-mini-01.jpg" alt="Red Bow Mini" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-red-bow-mini-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Red Bow Mini</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Midnight Prism Ruffle, One-piece"><img src="assets/images/img-item-hot-midnight-prism-ruffle-01.jpg" alt="Midnight Prism Ruffle" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-midnight-prism-ruffle-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Midnight Prism Ruffle</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Chic Contrast, One-piece"><img src="assets/images/img-item-hot-chic-contrast-01.jpg" alt="Chic Contrast" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-chic-contrast-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Chic Contrast</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Preppy Pleats, One-piece"><img src="assets/images/img-item-hot-preppy-pleats-01.jpg" alt="Preppy Pleats" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-preppy-pleats-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Preppy Pleats</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Lavender Fairy, One-piece"><img src="assets/images/img-item-hot-lavender-fairy-01.jpg" alt="Lavender Fairy" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-lavender-fairy-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Lavender Fairy</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Grecian Urn Gown, One-piece"><img src="assets/images/img-item-hot-grecian-urn-gown-01.jpg" alt="Grecian Urn Gown" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-grecian-urn-gown-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Grecian Urn Gown</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Floral Satin Ballgown, One-piece"><img src="assets/images/img-item-hot-floral-satin-ballgown-01.jpg" alt="Floral Satin Ballgown" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-floral-satin-ballgown-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Floral Satin Ballgown</span></button><button class="tile template" type="button" data-tab="HOT" aria-label="Ruffled Corset Gown, One-piece"><img src="assets/images/img-item-hot-ruffled-corset-gown-01.jpg" alt="Ruffled Corset Gown" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-ruffled-corset-gown-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Ruffled Corset Gown</span></button><div class="section-divider" data-tab="New"></div><button class="tile template" type="button" data-tab="New" aria-label="Lavender Fairy, One-piece"><img src="assets/images/img-item-hot-lavender-fairy-01.jpg" alt="Lavender Fairy" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-lavender-fairy-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Lavender Fairy</span></button><button class="tile template" type="button" data-tab="New" aria-label="Grecian Urn Gown, One-piece"><img src="assets/images/img-item-hot-grecian-urn-gown-01.jpg" alt="Grecian Urn Gown" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-grecian-urn-gown-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Grecian Urn Gown</span></button><button class="tile template" type="button" data-tab="New" aria-label="Peacock Cocktail, One-piece"><img src="assets/images/img-item-hot-peacock-cocktail-01.jpg" alt="Peacock Cocktail" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-peacock-cocktail-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Peacock Cocktail</span></button><button class="tile template" type="button" data-tab="New" aria-label="Midnight Prism Ruffle, One-piece"><img src="assets/images/img-item-hot-midnight-prism-ruffle-01.jpg" alt="Midnight Prism Ruffle" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-midnight-prism-ruffle-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Midnight Prism Ruffle</span></button><div class="section-divider" data-tab="Costume"></div><button class="tile template" type="button" data-tab="Costume" aria-label="Festive Culottes Set, One-piece"><img src="assets/images/img-item-hot-festive-culottes-set-01.jpg" alt="Festive Culottes Set" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-festive-culottes-set-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Festive Culottes Set</span></button><button class="tile template" type="button" data-tab="Costume" aria-label="Ruffled Corset Gown, One-piece"><img src="assets/images/img-item-hot-ruffled-corset-gown-01.jpg" alt="Ruffled Corset Gown" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-ruffled-corset-gown-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Ruffled Corset Gown</span></button><button class="tile template" type="button" data-tab="Costume" aria-label="Red Bow Mini, One-piece"><img src="assets/images/img-item-hot-red-bow-mini-01.jpg" alt="Red Bow Mini" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-red-bow-mini-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Red Bow Mini</span></button><button class="tile template" type="button" data-tab="Costume" aria-label="Floral Satin Ballgown, One-piece"><img src="assets/images/img-item-hot-floral-satin-ballgown-01.jpg" alt="Floral Satin Ballgown" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-floral-satin-ballgown-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Floral Satin Ballgown</span></button><div class="section-divider" data-tab="Everyday"></div><button class="tile template" type="button" data-tab="Everyday" aria-label="Chic Contrast, One-piece"><img src="assets/images/img-item-hot-chic-contrast-01.jpg" alt="Chic Contrast" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-chic-contrast-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Chic Contrast</span></button><button class="tile template" type="button" data-tab="Everyday" aria-label="Preppy Pleats, One-piece"><img src="assets/images/img-item-hot-preppy-pleats-01.jpg" alt="Preppy Pleats" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-preppy-pleats-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Preppy Pleats</span></button><button class="tile template" type="button" data-tab="Everyday" aria-label="Red Bow Mini, One-piece"><img src="assets/images/img-item-hot-red-bow-mini-01.jpg" alt="Red Bow Mini" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-red-bow-mini-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Red Bow Mini</span></button><button class="tile template" type="button" data-tab="Everyday" aria-label="Red Disco, One-piece"><img src="assets/images/img-item-hot-red-disco-01.jpg" alt="Red Disco" loading="lazy" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/item-hot-red-disco-01/280/360'"><span class="check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5L20 6"></path></svg></span><span class="slot">Red Disco</span></button></div>
+      <div class="empty-hint" id="emptyHint" style="display:none">Upload a photo or describe an item to start your wardrobe.</div>
+    </div>
+
+    <div class="tray hide" id="tray" aria-label="Outfit tray"><button class="tray-count" type="button" aria-label="Open outfit, 0 pieces"><b>0</b><span>pieces</span></button><div class="tray-strip"><div class="tray-empty">Pick items to build an outfit. Tops, shoes, bags and up to 3 accessories.</div></div><button class="tryon" type="button" disabled=""><span>Try on</span><span class="coin"></span><span>20</span></button></div>
+
+    <div class="bottombar">
+      <button type="button" aria-label="Close" onclick="exitRoom()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+<div class="mode-wrap" id="modeWrap" role="button" tabindex="0" aria-label="Mix and Match" onclick="toggleMode(event)">
+        <span class="mode-label">Mix &amp; Match</span><div class="mode-seg" role="radiogroup" aria-label="Try-on mode">
+          <button type="button" id="modeSingle" role="radio" onclick="setMode('single')" class="on" aria-checked="true">Single</button>
+          <button type="button" id="modeMix" class="mix" role="radio" onclick="setMode('mix')" aria-checked="false">Mix &amp; Match</button>
+        </div>
+        <button type="button" class="help-btn" aria-label="How Mix &amp; Match works" onclick="event.stopPropagation();openHelp()">?</button>
+      </div>
+      
+          <button type="button" aria-label="Apply" style="color:var(--pink)" onclick="exitRoom()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12l5 5L20 6"></path></svg>
+      </button>
+    </div>
+
+    <!-- Edit with prompt sheet -->
+    <div class="scrim" id="scrim" onclick="closeSheet(); closeOutfit(); closeHelp(); closeDetect(); closeChoice()"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-label="Edit with prompt">
+      <div class="sheet-head">
+        <button type="button" class="close" aria-label="Close" onclick="closeSheet()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        <span class="t">Edit with prompt</span>
+        <span class="credit"><span class="coin"></span><span id="creditVal">120</span></span>
+      </div>
+      <div class="sheet-subtitle">Describe how to change the outfit above</div>
+      <div class="sheet-body">
+        <div class="compose">
+          <div class="input" id="inputBox">
+            <textarea id="prompt" maxlength="300" placeholder="Describe what to change, e.g. change my top to a black satin camisole"></textarea>
+            <button type="button" class="clear-btn" id="clearBtn" aria-label="Clear text" onclick="clearPrompt()">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
+            <div class="input-foot"><button type="button" class="insp-btn" id="inspBtn" onclick="nextInspiration()">Inspiration</button></div>
+          </div>
+        </div>
+        <div class="err-msg" id="errMsg"></div>
+        <button type="button" class="gen-btn" id="genBtn" disabled="" onclick="generate()">
+          <span id="genBtnLabel">Generate</span> <span class="coin"></span> <span>20</span>
+        </button>
+        <div class="helper">You can change several pieces at once. New items are saved to My Wardrobe.</div>
+      </div>
+    </div>
+
+    <!-- Mix & Match help sheet -->
+    <div class="sheet" id="helpSheet" role="dialog" aria-label="How Mix &amp; Match works" style="height:auto">
+      <div class="sheet-head">
+        <button type="button" class="close" aria-label="Close" onclick="closeHelp()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        <span class="t">Mix &amp; Match</span>
+      </div>
+      <div class="sheet-body help-body" style="padding-bottom:calc(18px + var(--safe-bot))">
+        <h3>What you can try on: eight kinds, mixed freely</h3>
+        <p>A top with a bottom, or a one-piece, plus outerwear, shoes, a bag, a hat and up to three accessories: all on you at once.</p>
+        <ul>
+          <li><b>Eight kinds:</b> top, bottom, one-piece, outerwear, shoes, bag, hat, accessories</li>
+          <li><b>Accessories:</b> glasses, sunglasses, necklaces, earrings, scarves, belts, watches…</li>
+          <li><b>Layers:</b> outerwear goes over the top or one-piece: open, closed or draped on the shoulders</li>
+          <li><b>One piece alone works too:</b> just the glasses, just the shoes</li>
+        </ul>
+      </div>
+      <div class="help-foot">
+        <button type="button" class="got-it" onclick="closeHelp()">Got it</button>
+      </div>
+    </div>
+
+    <!-- Outfit sheet -->
+    <div class="sheet" id="outfitSheet" role="dialog" aria-label="Outfit">
+      <div class="sheet-head">
+        <button type="button" class="close" aria-label="Close" onclick="closeOutfit()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        <span class="t" id="outfitTitle">Outfit</span>
+      </div>
+      <div class="sheet-body">
+        <div class="outfit-grid" id="outfitGrid"></div>
+        <div class="add-chips" id="addChips"></div>
+        <div class="helper" style="text-align:left;margin-top:12px">Top + bottom or a one-piece, plus outerwear, shoes, a bag, a hat and up to 3 accessories.</div>
+      </div>
+      <div class="sheet-foot" id="outfitFoot"></div>
+    </div>
+
+    <!-- Upload Photo · a person wearing a full outfit: save as items or as one outfit? (UQ-12) -->
+    <div class="sheet" id="choiceSheet" role="dialog" aria-label="Save as" style="height:auto">
+      <div class="sheet-head">
+        <button type="button" class="close" aria-label="Close" onclick="closeChoice()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        <span class="t">Saved to My Wardrobe</span>
+      </div>
+      <div class="sheet-body">
+        <div class="helper" style="text-align:left">Your photo is saved as a whole look. Want us to find the individual pieces too — top, shoes, accessories — so you can mix and match them later?</div>
+      </div>
+      <div class="sheet-foot saveas-foot">
+        <button type="button" class="btn-sec" onclick="closeChoice()">Not now</button>
+        <button type="button" class="add-btn" id="choiceContinueBtn" onclick="chooseContinue()">Find pieces<span class="coin"></span><span>20</span></button>
+      </div>
+      
+    </div>
+
+    <!-- Upload Photo · confirm which detected items to keep (UQ-12) -->
+    <div class="sheet" id="detectSheet" role="dialog" aria-label="Review photo">
+      <div class="sheet-head">
+        <button type="button" class="close" aria-label="Close" onclick="closeDetect()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        <span class="t">Review photo</span>
+      </div>
+      <div class="sheet-body">
+        <div class="helper" id="detectHelper"></div>
+        <div class="outfit-grid" id="detectGrid"></div>
+      </div>
+      <div class="sheet-foot"><button type="button" class="skip-btn" id="detectSkipBtn" onclick="closeDetect()" style="display:none">Skip</button><button type="button" class="add-btn" id="detectAddBtn" onclick="confirmDetect()">Add to wardrobe</button></div>
+    </div>
+
+    <!-- Upload picker -->
+    <div class="picker" id="picker" role="dialog" aria-label="Select photos">
+      <div class="picker-head">
+        <button type="button" class="close" aria-label="Close" onclick="closePicker()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+        Recents
+        <button type="button" class="apply" id="addBtn" disabled="" aria-label="Add selected photos" onclick="addPicked()"></button>
+      </div>
+      <div class="album-row">
+        <div class="album on"><span class="cover" style="background-image:url('assets/images/img-preview-outfit-person-01.jpg')"></span><span class="nm">Recents</span></div>
+        <div class="album"><span class="cover ready" style="background-image:url('assets/images/img-album-portrait-01.jpg')"></span><span class="nm">Portrait</span></div>
+        <div class="album"><span class="cover" style="background-image:url('assets/images/img-preview-original-01.jpg')"></span><span class="nm">Selfies</span></div>
+        <div class="album"><span class="cover ready" style="background-image:url('assets/images/img-album-live-01.jpg')"></span><span class="nm">Live Photos</span></div>
+      </div>
+      <div class="picker-grid" id="pickerGrid"></div>
+      <div class="picker-foot">
+        <div class="sel-hint" id="pickCount">Please select 1 to 10 photos</div>
+        <div class="sel-list" id="pickTray"></div>
+      </div>
+    </div>
+
+    <div class="gen-overlay" id="uploadAnalyzeOverlay" role="status" aria-live="polite">
+        <img id="uploadAnalyzePhoto" alt="" style="width:92px;height:115px;object-fit:cover;border-radius:10px;margin-bottom:10px;box-shadow:0 6px 16px rgba(0,0,0,.18)">
+        <svg class="sparkle" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.6L19.5 9.4l-5.7 1.8L12 17l-1.8-5.8L4.5 9.4l5.7-1.8z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg>
+        <div class="label" id="uploadAnalyzeLabel">Analyzing your photo…</div>
+        <div class="bar"><i id="uploadAnalyzeBar"></i></div>
+        <div class="hint">You can leave — results will be in History.</div>
+      </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastAction" style="display:none"></button></div>
+  </div>
+</div>
+
+<script>
+/* ───────── Data ───────── */
+var IMG_DATA = {}; /* 圖片改放 assets/images/，由 imgUrl() 讀取 */
+function imgUrl(n){ return IMG_DATA[n] || ('assets/images/' + n); }
+/* 每個 slot 的 add-chip 一律跳回 My Wardrobe：Mix & Match 只能在 My Wardrobe 加入搭配列（UQ-9），
+   其他分頁只能單穿，不是可以加進搭配列的來源 */
+var SLOTS = [
+  { key:'top',       label:'Top',        tab:'My Wardrobe' },
+  { key:'bottom',    label:'Bottom',     tab:'My Wardrobe' },
+  { key:'dress',     label:'One-piece',  tab:'My Wardrobe' },
+  { key:'outerwear', label:'Outerwear',  tab:'My Wardrobe' },
+  { key:'shoes',     label:'Shoes',      tab:'My Wardrobe' },
+  { key:'bag',       label:'Bag',        tab:'My Wardrobe' },
+  { key:'hat',       label:'Hat',        tab:'My Wardrobe' },
+  { key:'acc',       label:'Accessory',  tab:'My Wardrobe', max:3 }
+];
+var SMALL_ACC = /(sunglasses|earrings|necklace|glasses|hat)/i;
+var CATALOG = {
+  blazer:   { name:'Grey double-breasted blazer', slot:'outerwear', img:'img-item-blazer-01.jpg' },
+  jacket:   { name:'Leopard faux-fur jacket',     slot:'outerwear', img:'img-item-jacket-leopard-01.jpg' },
+  bag:      { name:'Black woven hobo bag',        slot:'bag',    img:'img-item-bag-01.jpg' },
+  sandals:  { name:'Black flip-flops',            slot:'shoes',  img:'img-item-sandals-01.jpg' },
+  sunglasses:{name:'Black oval sunglasses',       slot:'acc', type:'Sunglasses',    img:'img-item-sunglasses-01.jpg' },
+  earrings: { name:'Gold hoop earrings',          slot:'acc', type:'Earrings',    img:'img-item-earrings-01.jpg' },
+  watch:    { name:'Gold watch',                  slot:'acc', type:'Watch',    img:'img-item-watch-01.jpg' },
+  cardigan: { name:'Cream cable-knit cardigan',   slot:'top',    img:'img-item-cardigan-01.jpg' },
+  trousers: { name:'Black barrel trousers',       slot:'bottom', img:'img-item-trousers-01.jpg' },
+  skirt:    { name:'Cream midi skirt',            slot:'bottom', img:'img-item-skirt-cream-01.jpg' },
+  boots:    { name:'Black slouch boots',          slot:'shoes',  img:'img-item-boots-01.jpg' },
+  heels:    { name:'Pink pumps',                  slot:'shoes',  img:'img-item-heels-pink-01.jpg' },
+  goldDress:{ name:'Gold slip dress',             slot:'dress',  img:'img-item-dress-gold-01.jpg' },
+  brownDress:{name:'Brown puff-sleeve dress',     slot:'dress',  img:'img-item-dress-brown-01.jpg' },
+  camisole: { name:'Chocolate satin camisole',    slot:'top',    img:'img-item-ai-camisole-01.jpg' },
+  hotPeacock: { name:'Peacock Cocktail',          slot:'dress',  img:'img-item-hot-peacock-cocktail-01.jpg' },
+  hotRedDisco:{ name:'Red Disco',                 slot:'dress',  img:'img-item-hot-red-disco-01.jpg' },
+  hotFestive: { name:'Festive Culottes Set',      slot:'dress',  img:'img-item-hot-festive-culottes-set-01.jpg' },
+  hotRedBow:  { name:'Red Bow Mini',               slot:'dress',  img:'img-item-hot-red-bow-mini-01.jpg' },
+  hotMidnight:{ name:'Midnight Prism Ruffle',     slot:'dress',  img:'img-item-hot-midnight-prism-ruffle-01.jpg' },
+  hotChic:    { name:'Chic Contrast',             slot:'dress',  img:'img-item-hot-chic-contrast-01.jpg' },
+  hotPreppy:  { name:'Preppy Pleats',             slot:'dress',  img:'img-item-hot-preppy-pleats-01.jpg' },
+  hotLavender:{ name:'Lavender Fairy',            slot:'dress',  img:'img-item-hot-lavender-fairy-01.jpg' },
+  hotGrecian: { name:'Grecian Urn Gown',          slot:'dress',  img:'img-item-hot-grecian-urn-gown-01.jpg' },
+  hotFloral:  { name:'Floral Satin Ballgown',     slot:'dress',  img:'img-item-hot-floral-satin-ballgown-01.jpg' },
+  hotRuffled: { name:'Ruffled Corset Gown',       slot:'dress',  img:'img-item-hot-ruffled-corset-gown-01.jpg' },
+  personOutfit: { name:'Your outfit photo', slot:'dress', type:'Outfit', img:'img-preview-outfit-person-01.jpg', isPersonPhoto:true },
+  aiOutfit:     { name:'Camisole + midi skirt (AI)', slot:'dress', type:'Outfit', img:'img-preview-result-camisole-01.jpg', isPersonPhoto:true },
+  detectBoots:      { name:'Black pointed-toe ankle boots', slot:'shoes', img:'img-item-detect-boots-01.jpg' },
+  detectSunglasses: { name:'Black cat-eye sunglasses',      slot:'acc', type:'Sunglasses', img:'img-item-detect-sunglasses-01.jpg' },
+  detectPants:      { name:'Black flared leather pants',   slot:'bottom', img:'img-item-detect-pants-01.jpg' },
+  detectEarrings:   { name:'Diamond drop earrings',         slot:'acc', type:'Earrings', img:'img-item-detect-earrings-01.jpg' },
+  detectCardigan:   { name:'Cream fringe wrap cardigan',    slot:'outerwear', img:'img-item-detect-cardigan-01.jpg' }
+};
+/* 2026-12-09 拿掉 Accessories 分頁（Irene：官方 app 沒有這個分類）；
+   配飾單品維持只在 My Wardrobe 裡（已在初始衣櫃），不再另外出現在一個 template 分頁 */
+var TABS = ['My Wardrobe','HOT','New','Costume','Everyday'];
+/* 每個 Templates 分頁（HOT／New／Costume／Everyday）都是單張全身照＝一個完整 template，
+   點一下直接套上——2026-12-09 第四輪修正：先前把 New／Costume／Everyday 做成多單品拼貼的
+   「Set」卡片是誤解「整套穿搭」的意思，已對照 ACMS（Content type = AI Clothes(V2)）確認：
+   每個 template 永遠是一張模特兒穿著完整造型的全身照，分類只是同一張照片可以同時掛的標籤，
+   不是不同的卡片呈現方式。New／Costume／Everyday 這裡重複使用現有的全身照，對應 ACMS
+   同一張 template 可同時掛多個分類標籤的真實情況（之後若有分類專屬的正式素材再替換）。 */
+var TAB_ITEMS = {
+  'HOT':      ['hotPeacock','hotRedDisco','hotFestive','hotRedBow','hotMidnight','hotChic','hotPreppy','hotLavender','hotGrecian','hotFloral','hotRuffled'],
+  'New':      ['hotLavender','hotGrecian','hotPeacock','hotMidnight'],
+  'Costume':  ['hotFestive','hotRuffled','hotRedBow','hotFloral'],
+  'Everyday': ['hotChic','hotPreppy','hotRedBow','hotRedDisco']
+};
+var INSPIRATIONS = [
+  'Change my top to a chocolate satin camisole with cream lace trim',
+  'A chocolate satin camisole and a cream midi skirt',
+  'Swap my pants for a pleated plaid mini skirt in red and navy',
+  'Make my top an oversized cream cable-knit cardigan',
+  'Change my shoes to black knee-high boots',
+  'Turn my outfit into a gold satin slip dress',
+  'Add a camel wool coat over my outfit',
+  'Add tortoiseshell sunglasses and a small black shoulder bag'
+];
+var OFF_TOPIC = /(background|hair|makeup|lipstick|face|sky|beach|room|thin|slim|older|younger)/i;
+
+/* ───────── State ───────── */
+var S;
+function initialState() {
+  return {
+    tab: 'My Wardrobe',
+    filter: 'all',
+    mode: 'single',
+    credits: 120,
+    seq: 0,
+    wardrobe: [ mk('cardigan'), mk('trousers'), mk('skirt'), mk('blazer'), mk('boots'), mk('heels'), mk('goldDress'),
+                mk('bag'), mk('sunglasses'), mk('earrings'), mk('watch') ],
+    tray: emptyTray(),
+    rendered: emptyTray(),
+    photo: 'img-preview-original-01.jpg',
+    simulated: false,
+    lastPrompt: '',
+    busy: false,
+    picked: [],
+    inspOffset: 0
+  };
+}
+var ITEMS = {}; // id -> item
+function mk(key, extra) {
+  var c = CATALOG[key];
+  var id = key + '-' + (Object.keys(ITEMS).length + 1);
+  var it = { id:id, key:key, name:c.name, slot:c.slot, img:c.img, ai:false, isNew:false };
+  if (extra) for (var k in extra) it[k] = extra[k];
+  ITEMS[id] = it;
+  return it;
+}
+
+/* ───────── Render ───────── */
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function img(src, alt, seed) {
+  var i = document.createElement('img');
+  i.src = imgUrl(src); i.alt = alt || ''; i.loading = 'lazy';
+  i.onerror = function () { this.onerror = null; this.src = 'https://picsum.photos/seed/' + (seed || src) + '/200/240'; };
+  return i;
+}
+function svgIcon(path, size) {
+  var w = size || 10;
+  var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('width', w); s.setAttribute('height', w); s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '3');
+  var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', path); s.appendChild(p);
+  return s;
+}
+var ICON_PLUS = 'M12 5v14M5 12h14', ICON_X = 'M6 6l12 12M18 6L6 18', ICON_CHECK = 'M4 12l5 5L20 6';
+
+/* 2026-12-17：選中的分頁／chip 若被切到，橫向自動捲到完整顯示（左右留 12px）。
+   只動該列的 scrollLeft，不用 scrollIntoView，以免連帶捲動外層直向列表。 */
+/* 同一次點擊裡列會被重建好幾次，每次重建都會打斷平滑捲動；所以等這一輪重建完（setTimeout 0）才捲一次 */
+function revealSelected(row, sel) {
+  if (!row) return;
+  clearTimeout(row.__revealT);
+  row.__revealT = setTimeout(function () { doRevealSelected(row, sel); }, 0);
+}
+function doRevealSelected(row, sel) {
+  var on = row.querySelector(sel);
+  if (!on) return;
+  /* 用畫面座標換算（手機版整個 phone-frame 有 scale，要除回 320 版面座標） */
+  var rr = row.getBoundingClientRect(), er = on.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1;
+  var pad = 12, left = (er.left - rr.left) / k + row.scrollLeft, right = left + er.width / k;
+  var view = row.scrollLeft, w = row.clientWidth, to = view;
+  if (left - pad < view) to = left - pad;
+  else if (right + pad > view + w) to = right + pad - w;
+  if (to !== view) row.scrollTo({ left: Math.max(0, to), behavior: 'smooth' });
+}
+
+function renderTabs() {
+  var t = document.getElementById('tabs'), keepX = t.scrollLeft; t.innerHTML = '';
+  TABS.forEach(function (name) {
+    /* Mix & Match 只吃 My Wardrobe 的單品。分頁列整排留著（2026-12-16 Sophie）——
+       上一版把其他分頁 return 掉，整排只剩一顆，看起來像壞掉。
+       改成打灰＋不可按：排版不跳，也看得出「現在只能混 My Wardrobe」。 */
+    var off = (S.mode === 'mix' && name !== 'My Wardrobe');
+    var b = el('button', 'tab' + (S.tab === name ? ' on' : '') + (off ? ' off' : ''), name);
+    b.type = 'button'; b.setAttribute('role', 'tab');
+    if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    else b.onclick = function () { window.__tabClickAt = Date.now(); S.tab = name; renderTabs(); renderFilter(); scrollToSection(name); };
+    t.appendChild(b);
+  });
+  t.scrollLeft = keepX;   /* 重建後保留原本的橫向位置，再補捲到選中那顆 */
+  revealSelected(t, '.tab.on');
+}
+
+function emptyTray() { return { top:null, bottom:null, dress:null, outerwear:null, shoes:null, bag:null, hat:null, acc:[] }; }
+function inTray(item) {
+  if (item.slot === 'acc') return S.tray.acc.indexOf(item.id) >= 0;
+  return S.tray[item.slot] === item.id;
+}
+/* 綠勾勾＝目前已套上（在 S.rendered，按過 Try on）；pink 外框＝已選進搭配列但還沒套上（在 S.tray） */
+function inRendered(item) {
+  if (item.slot === 'acc') return S.rendered.acc.indexOf(item.id) >= 0;
+  return S.rendered[item.slot] === item.id;
+}
+function trayIds(t) {
+  var ids = [];
+  SLOTS.forEach(function (s) { if (s.key === 'acc') ids = ids.concat(t.acc); else if (t[s.key]) ids.push(t[s.key]); });
+  return ids;
+}
+function removeFromTray(item) {
+  if (item.slot === 'acc') S.tray.acc = S.tray.acc.filter(function (x) { return x !== item.id; });
+  else if (S.tray[item.slot] === item.id) S.tray[item.slot] = null;
+}
+/* 新加入 My Wardrobe 的單品／Outfit 顯示「New」角標（2026-12-09，Irene 定案，取代先前「不顯示 New」）；
+   使用者點過一次該格就清掉；選進搭配列或已穿上時暫時隱藏，避免跟粉紅外框／綠勾重疊 */
+function tile(item, fromTab) {
+  var isTemplate = fromTab !== 'My Wardrobe';
+  var d = el('button', 'tile' + (isTemplate ? ' template' : '') + (inTray(item) ? ' sel' : '') + (inRendered(item) ? ' worn' : '') + (item.isOutfit ? ' outfit-item' : ''));
+  d.type = 'button';
+  d.dataset.tab = fromTab;
+  d.setAttribute('aria-label', item.name + ', ' + kindLabel(item) + (inTray(item) ? ', in outfit' : ''));
+  d.appendChild(img(item.img, item.name, item.key));
+  var ck = el('span', 'check'); ck.appendChild(svgIcon(ICON_CHECK, 11)); d.appendChild(ck);
+  if (item.ai) d.appendChild(el('span', 'badge-ai', 'AI'));
+  if (item.isNew && !isTemplate) d.appendChild(el('span', 'badge-new', 'New'));
+  /* Mix & Match 的選取狀態改成右上角數字（18x18，位置同 DS WIP_btn_thumb_select）（2026-12-15 Sophie #4） */
+  if (!isTemplate && S.mode === 'mix') {
+    var pn = trayIds(S.tray).indexOf(item.id);
+    if (pn >= 0) d.appendChild(el('span', 'pick-n', String(pn + 1)));
+  }
+  d.appendChild(el('span', 'slot', isTemplate ? item.name : kindLabel(item)));
+  d.onclick = function () { item.isNew = false; toggleItem(item, fromTab); };
+  return d;
+}
+/* My Wardrobe 衣櫃內容滑到底直接接 HOT／New／Costume…等分頁，整段是同一條可捲動清單（不是切分頁再重灌），
+   分頁列只是「現在捲到哪一段」的指示燈，跟真實產品一致（2026-12-09，依 Irene 提供的官方錄影調整） */
+var SECTION_BOUNDS = [];
+/* 一條分隔線後面如果整段都是 display:none，就把分隔線也收起來 */
+function hideEmptyDividers(g) {
+  var kids = [].slice.call(g.children);
+  kids.forEach(function (node, i) {
+    if (!node.classList || !node.classList.contains('section-divider')) return;
+    node.style.display = '';
+    var tabName = node.dataset.tab, any = false;
+    for (var j = i + 1; j < kids.length; j++) {
+      var k = kids[j];
+      if (k.dataset.tab !== tabName) break;
+      if (getComputedStyle(k).display !== 'none') { any = true; break; }
+    }
+    if (!any) node.style.display = 'none';
+  });
+}
+
+function renderGrid() {
+  var g = document.getElementById('grid'); g.innerHTML = '';
+  var hint = document.getElementById('emptyHint');
+
+  var custom = el('button', 'tile action'); custom.type = 'button';
+  custom.dataset.tab = 'My Wardrobe';
+  var pl = el('span', 'plus'); pl.appendChild(svgIcon(ICON_PLUS, 11)); custom.appendChild(pl);
+  custom.appendChild(el('span', null, 'Upload Photo'));
+  custom.onclick = openPicker;
+  g.appendChild(custom);
+
+  var ai = el('button', 'tile action'); ai.type = 'button';
+  ai.dataset.tab = 'My Wardrobe';
+  /* DS ico_thumb_user_prompt（16x16 原圖，縮圖裡 20pt）—— 只有一顆星星（2026-12-15 Sophie） */
+  ai.innerHTML = '<svg class="ai" width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M7.16549 15.4159C7.44929 16.1947 8.55069 16.1947 8.83451 15.4159L10.1673 11.7603C10.4376 11.0204 11.0204 10.4376 11.7603 10.1673L15.4159 8.8362C16.1947 8.55071 16.1947 7.44931 15.4159 7.16549L11.7603 5.83266C11.0204 5.56238 10.4376 4.97955 10.1673 4.23967L8.83451 0.584074C8.55071 -0.194693 7.44931 -0.194693 7.16549 0.584074L5.83266 4.23967C5.56238 4.97955 4.97956 5.56238 4.23967 5.83266L0.584075 7.16549C-0.194692 7.44929 -0.194692 8.55069 0.584075 8.8362L4.23967 10.1673C4.97956 10.4376 5.56238 11.0204 5.83266 11.7603L7.16549 15.4159Z"/></svg>';
+  ai.appendChild(el('span', null, 'Edit with prompt'));
+  var nb = el('span', 'badge-new', 'New'); ai.appendChild(nb);
+  ai.onclick = openSheet;
+  g.appendChild(ai);
+
+  var shown = S.wardrobe.filter(function (it) { return S.filter === 'all' || filterGroup(it) === S.filter; });
+  shown.forEach(function (it) { g.appendChild(tile(it, 'My Wardrobe')); });
+  hint.style.display = S.wardrobe.length ? 'none' : 'block';
+
+  TABS.slice(1).forEach(function (tabName) {
+    var div = el('div', 'section-divider'); div.dataset.tab = tabName; g.appendChild(div);
+    (TAB_ITEMS[tabName] || []).forEach(function (key) {
+      var id = 'tpl-' + tabName + '-' + key;
+      if (!ITEMS[id]) { var c = CATALOG[key]; ITEMS[id] = { id:id, key:key, name:c.name, slot:c.slot, img:c.img, ai:false, isNew:false }; }
+      g.appendChild(tile(ITEMS[id], tabName));
+    });
+  });
+
+  /* 混搭模式整套穿搭會被藏起來；一整段都藏光時，分隔線不能自己留著變孤兒
+     （2026-12-16 Sophie）。這裡不看分頁名稱，只看「這段後面還有沒有看得見的格子」——
+     以後其他分類加了單品，分隔線就會自己跟著回來，不用再改程式。 */
+  hideEmptyDividers(g);
+
+  var area = document.getElementById('scroll-area');
+  var ar = area.getBoundingClientRect();
+  var seen = {}; SECTION_BOUNDS = [];
+  Array.prototype.forEach.call(g.children, function (elNode) {
+    var t = elNode.dataset.tab;
+    if (!t || seen[t]) return;
+    seen[t] = true;
+    var r = elNode.getBoundingClientRect();
+    /* 隱藏的分段（混搭模式下的 HOT/New/…）rect 全是 0，算出來會是負數，
+       會讓 syncChipRow 誤判「已經捷出 My Wardrobe」——直接跳過（2026-12-15 Sophie） */
+    if (!r.width && !r.height) return;
+    SECTION_BOUNDS.push({ tab: t, top: r.top - ar.top + area.scrollTop });
+  });
+  /* 量完馬上校正一次：renderFilter 比 renderGrid 先跑，
+     它用的是更新前的舊位置，所以這裡要再算一次 */
+  syncChipRow();
+}
+function scrollToSection(name) {
+  var area = document.getElementById('scroll-area');
+  var found = SECTION_BOUNDS.filter(function (s) { return s.tab === name; })[0];
+  area.scrollTop = found ? Math.max(0, found.top) : 0;
+}
+/* My Wardrobe category dropdown: only categories that hold items are listed */
+/* 整套 Outfit（Upload 存成 one whole outfit、Edit with prompt 的結果）自成一類「Outfits」，不混在 One-pieces 裡，
+   排在 All 後面第一個（2026-12-09 Irene：「My wardrobe 的 filter 加上 outfit」） */
+function filterGroup(it) { return it.isOutfit ? 'outfit' : it.slot; }
+var FILTER_LABELS = { outfit:'Outfits', top:'Tops', bottom:'Bottoms', dress:'One-pieces', outerwear:'Outerwear', shoes:'Shoes', bag:'Bags', hat:'Hats', acc:'Accessories' };
+/* 分類列只屬於 My Wardrobe 段：用實際捷動位置跟第一個非 My Wardrobe 段的起點比，
+   捷出那段就收起來，不再經過 S.tab（避免 tab 沒同步時分類列留在畫面上） */
+function syncChipRow() {
+  var row = document.getElementById('chipRow');
+  if (!row) return;
+  if (!S.wardrobe.length) { row.style.display = 'none'; return; }
+  var next = null;
+  for (var i = 0; i < SECTION_BOUNDS.length; i++) {
+    if (SECTION_BOUNDS[i].tab !== 'My Wardrobe') { next = SECTION_BOUNDS[i].top; break; }
+  }
+  if (next !== null && next <= 0) next = null;   /* 保險：算出負數就當作沒下一段 */
+  var area = document.getElementById('scroll-area');
+  var inMy = (next === null) || (area.scrollTop + 4 < next);
+  row.style.display = inMy ? 'flex' : 'none';
+  if (!inMy) closeFilter();
+}
+function renderFilter() {
+  document.getElementById('modeSingle').className = S.mode === 'single' ? 'on' : '';
+  document.getElementById('modeSingle').setAttribute('aria-checked', String(S.mode === 'single'));
+  document.getElementById('modeMix').className = 'mix' + (S.mode === 'mix' ? ' on' : '');
+  document.getElementById('modeMix').setAttribute('aria-checked', String(S.mode === 'mix'));
+  /* Mix & Match 是全域模式，不隨分頁消失（2026-12-15 與 Irene 討論後定案，位置也搬到底部列） */
+  document.getElementById('modeWrap').style.display = 'flex';
+  document.getElementById('scroll-area').classList.toggle('mix-lock', S.mode === 'mix');
+  var row = document.getElementById('chipRow');
+  if (S.tab !== 'My Wardrobe' || !S.wardrobe.length) { row.style.display = 'none'; closeFilter(); return; }
+  row.style.display = 'flex';
+  var counts = {}; S.wardrobe.forEach(function (it) { var g = filterGroup(it); counts[g] = (counts[g] || 0) + 1; });
+  if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
+  var m = document.getElementById('filterMenu'); m.innerHTML = '';
+  var opts = [{ key:'all', label:'All categories', n:S.wardrobe.length }];
+  if (counts.outfit) opts.push({ key:'outfit', label:FILTER_LABELS.outfit, n:counts.outfit });
+  SLOTS.forEach(function (sl) { if (counts[sl.key]) opts.push({ key:sl.key, label:FILTER_LABELS[sl.key], n:counts[sl.key] }); });
+  /* 目前選的項目排第一列（＝收合時的 chip），其餘接在下面 */
+  var cur = null, rows = [];
+  opts.forEach(function (o) { if (o.key === S.filter) cur = o; else rows.push(o); });
+  if (cur) rows.unshift(cur);
+  /* 2026-12-15：filter 從下拉改成攤開的 chip 列（Irene：那排太空），一列橫向捲動、chip 上帶件數。
+     與分頁列的區別：分頁選中是實心粉底白字，filter 一律有外框、選中只換成粉框 + 淡粉底。 */
+  var keepX = row.scrollLeft; row.innerHTML = '';
+  opts.forEach(function (o) {
+    var c = el('button', 'fchip' + (S.filter === o.key ? ' on' : '')); c.type = 'button';
+    c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', String(S.filter === o.key));
+    c.appendChild(el('span', null, o.key === 'all' ? 'All' : o.label));
+    c.appendChild(el('span', 'n', String(o.n)));
+    c.onclick = function () {
+      S.filter = o.key; renderFilter(); renderGrid();
+      document.getElementById('scroll-area').scrollTop = 0;
+    };
+    row.appendChild(c);
+  });
+  syncChipRow();
+  row.scrollLeft = keepX;
+  revealSelected(row, '.fchip.on');
+  rows.forEach(function (o) {
+    var isCur = (o.key === S.filter);
+    var b = el('button', isCur ? 'cur' : null); b.type = 'button'; b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', String(isCur));
+    b.appendChild(el('span', 'ck'));
+    b.appendChild(el('span', null, o.label));
+    b.appendChild(el('span', 'n', String(o.n)));
+    b.onclick = isCur
+      ? function () { closeFilter(); }
+      : function () { S.filter = o.key; closeFilter(); renderFilter(); renderGrid(); document.getElementById('scroll-area').scrollTop = 0; };
+    m.appendChild(b);
+  });
+}
+/* 文字框照設計稿是固定 75pt（換類別時寬度才不會跳）。但 75 是用 SF Pro 量的，
+   Windows／Android 退到別的字型會比較寬，「All categories」就會被切成「All categori…」。
+   作法：用 chip 實際的字型量一次最長的字串，取 max(75, 量到的寬度) 當固定寬——
+   有 SF Pro 時就等於設計稿的 75，沒有時只加寬到剛好放得下，一樣不會跳。 */
+function sizeFilterLabel(labels) {
+  var btn = document.getElementById('filterBtn'); if (!btn) return;
+  var probe = document.getElementById('filterProbe');
+  if (!probe) {
+    probe = el('span'); probe.id = 'filterProbe';
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap';
+    document.body.appendChild(probe);
+  }
+  var cs = getComputedStyle(btn);
+  probe.style.fontFamily = cs.fontFamily; probe.style.fontSize = cs.fontSize;
+  probe.style.fontWeight = cs.fontWeight; probe.style.letterSpacing = cs.letterSpacing;
+  var w = 0;
+  labels.forEach(function (t) { probe.textContent = t; w = Math.max(w, probe.getBoundingClientRect().width); });
+  document.getElementById('filterRow').style.setProperty('--fl-w', Math.max(75, Math.ceil(w + 1)) + 'px');
+}
+function toggleFilter(e) {
+  e.stopPropagation();
+  var m = document.getElementById('filterMenu'), on = !m.classList.contains('on');
+  m.classList.toggle('on', on); document.getElementById('filterBtn').setAttribute('aria-expanded', String(on));
+}
+function closeFilter() { document.getElementById('filterMenu').classList.remove('on'); document.getElementById('filterBtn').setAttribute('aria-expanded', 'false'); }
+document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('#filterRow')) closeFilter(); });
+
+function kindLabel(it) { return (CATALOG[it.key] && CATALOG[it.key].type) || slotLabel(it.slot); }
+/* 縮圖下方的文字用 My Wardrobe 分類的名稱（Tops / Bottoms / One-pieces…），
+   和分類 chip 同一組語彙，不用單數的 slot 名稱也不用品名（2026-12-15 Sophie） */
+function catLabel(slot) { return FILTER_LABELS[slot] || slotLabel(slot); }
+function slotLabel(k) { for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].key === k) return SLOTS[i].label; return k; }
+
+function tryOnButton() {
+  var b = el('button', 'tryon'); b.type = 'button';
+  b.appendChild(el('span', null, 'Try on'));
+  b.appendChild(el('span', 'coin'));
+  b.appendChild(el('span', null, '20'));
+  b.disabled = !trayDirty() || S.busy;
+  b.onclick = function () { closeOutfit(); tryOn(); };
+  return b;
+}
+function renderTray() {
+  var t = document.getElementById('tray'); t.innerHTML = '';
+  t.classList.toggle('hide', S.mode !== 'mix');
+  var ids = trayIds(S.tray);
+  var cnt = el('button', 'tray-count'); cnt.type = 'button'; cnt.setAttribute('aria-label', 'Open outfit, ' + ids.length + ' pieces');
+  cnt.appendChild(el('b', null, String(ids.length)));
+  cnt.appendChild(el('span', null, ids.length === 1 ? 'piece' : 'pieces'));
+  cnt.onclick = openOutfit;
+  t.appendChild(cnt);
+  var strip = el('div', 'tray-strip');
+  if (!ids.length) { strip.classList.add('empty');
+    strip.appendChild(el('div', 'tray-empty', 'Pick separate pieces to build an outfit. Tops, shoes, bags and up to 3 accessories.')); }
+  ids.forEach(function (id) {
+    var it = ITEMS[id];
+    var c = el('div', 'slot-cell');
+    c.appendChild(img(it.img, it.name, it.key));
+    var x = el('button', 'x'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + it.name);
+    x.appendChild(svgIcon(ICON_X, 8));
+    x.onclick = function (e) { e.stopPropagation(); removeFromTray(it); renderAll(); };
+    c.appendChild(x);
+    c.onclick = openOutfit;
+    strip.appendChild(c);
+  });
+  t.appendChild(strip);
+  t.appendChild(tryOnButton());
+}
+function trayEmpty() { return trayIds(S.tray).length === 0; }
+function trayDirty() {
+  if (trayEmpty()) return false;
+  return JSON.stringify(S.tray) !== JSON.stringify(S.rendered);
+}
+
+/* Outfit sheet (DressCode Try-On box pattern) */
+function openOutfit() {
+  if (S.busy) return;
+  renderOutfit();
+  document.getElementById('scrim').classList.add('on');
+  document.getElementById('outfitSheet').classList.add('on');
+}
+function closeOutfit() {
+  document.getElementById('outfitSheet').classList.remove('on');
+  if (!document.getElementById('sheet').classList.contains('on') && !document.getElementById('detectSheet').classList.contains('on') && !document.getElementById('choiceSheet').classList.contains('on')) document.getElementById('scrim').classList.remove('on');
+}
+function renderOutfit() {
+  var ids = trayIds(S.tray);
+  document.getElementById('outfitTitle').textContent = 'Outfit · ' + ids.length + (ids.length === 1 ? ' piece' : ' pieces');
+  var g = document.getElementById('outfitGrid'); g.innerHTML = '';
+  ids.forEach(function (id) {
+    var it = ITEMS[id];
+    var c = el('div', 'o-cell');
+    var box = el('div', 'box'); box.appendChild(img(it.img, it.name, it.key));
+    /* 縮圖下方 21pt 白底帶放 category 名稱（Figma 7287:354353，2026-12-15 Sophie） */
+    box.appendChild(el('span', 'cap', catLabel(it.isOutfit ? 'outfit' : it.slot)));
+    c.appendChild(box);
+    var m = el('button', 'minus'); m.type = 'button'; m.setAttribute('aria-label', 'Remove ' + it.name);
+    m.onclick = function () { removeFromTray(it); renderAll(); renderOutfit(); };
+    c.appendChild(m);
+    g.appendChild(c);
+  });
+  var chips = document.getElementById('addChips'); chips.innerHTML = '';
+  SLOTS.forEach(function (s) {
+    if (s.key === 'acc' ? S.tray.acc.length >= 3 : S.tray[s.key]) return;
+    if ((s.key === 'top' || s.key === 'bottom') && S.tray.dress) return;
+    if (s.key === 'dress' && (S.tray.top || S.tray.bottom)) return;
+    var b = el('button', 'add-chip', '+ ' + s.label + (s.key === 'acc' ? ' (' + S.tray.acc.length + '/3)' : ''));
+    b.type = 'button';
+    b.onclick = function () { closeOutfit(); S.tab = s.tab; renderTabs(); renderFilter(); scrollToSection(s.tab); toast('Pick ' + (s.key === 'acc' ? 'an accessory' : 'a ' + s.label.toLowerCase()) + ' to add it.'); };
+    chips.appendChild(b);
+  });
+  var f = document.getElementById('outfitFoot'); f.innerHTML = ''; f.appendChild(tryOnButton());
+}
+
+function renderStage() {
+  var p = document.getElementById('photo');
+  p.src = imgUrl(S.photo);
+  document.getElementById('simChip').style.display = S.simulated ? 'block' : 'none';
+  /* 套過衣服之後 compare 才有東西可比，icon 從 30% 變成 100%（2026-12-14 Sophie） */
+  var st = p.closest('.stage'); if (st) st.classList.toggle('simulated', !!S.simulated);
+}
+function renderAll() { renderTabs(); renderFilter(); renderGrid(); renderTray(); renderStage(); document.getElementById('creditVal').textContent = S.credits; }
+
+/* ───────── Mix & Match ───────── */
+/* toggle 整顆（含文字）都可按，點一下就換狀態；只有 ? 不算（2026-12-15 Sophie #3） */
+function toggleMode(e) {
+  if (e && e.target && e.target.closest && e.target.closest('.help-btn')) return;
+  setMode(S.mode === 'mix' ? 'single' : 'mix');
+}
+function setMode(m) {
+  if (S.busy || S.mode === m) return;
+  S.mode = m;
+  if (m === 'single') { S.tray = copy(S.rendered); closeOutfit(); }
+  if (m === 'mix') { S.tab = 'My Wardrobe'; document.getElementById('scroll-area').scrollTop = 0; }
+  renderAll();
+  if (m === 'mix') toast('Pick several items, then tap Try on.');
+}
+function openHelp() {
+  document.getElementById('scrim').classList.add('on');
+  document.getElementById('helpSheet').classList.add('on');
+}
+function closeHelp() {
+  document.getElementById('helpSheet').classList.remove('on');
+  if (!document.getElementById('sheet').classList.contains('on') && !document.getElementById('outfitSheet').classList.contains('on') && !document.getElementById('detectSheet').classList.contains('on') && !document.getElementById('choiceSheet').classList.contains('on')) document.getElementById('scrim').classList.remove('on');
+}
+function toggleItem(item, fromTab) {
+  if (S.busy) return;
+  /* Mix & Match only exists in My Wardrobe (UQ-9); every other section always behaves as Single */
+  var single = S.mode === 'single' || fromTab !== 'My Wardrobe';
+  if (single) {
+    /* Single: one tap tries on just this item, on the original photo */
+    if (inTray(item) && !trayDirty()) {
+      toast(fromTab === 'My Wardrobe' ? 'Already on. Turn on Mix & Match to add more pieces.' : 'Already on.');
+      return;
+    }
+    S.tray = emptyTray();
+    if (item.slot === 'acc') S.tray.acc = [item.id]; else S.tray[item.slot] = item.id;
+    /* 選取框在點下去的當下就畫出來，不等 Processing 跑完（2026-12-15 Sophie #1） */
+    renderGrid();
+    tryOn();
+    return;
+  }
+  if (inTray(item)) { removeFromTray(item); renderAll(); return; }
+  var msg = '';
+  if (item.slot === 'acc') {
+    if (S.tray.acc.length >= 3) { toast('Up to 3 accessories. Remove one first.'); return; }
+    S.tray.acc.push(item.id);
+    renderAll();
+    return;
+  }
+  if (item.slot === 'dress' && (S.tray.top || S.tray.bottom)) { S.tray.top = null; S.tray.bottom = null; msg = 'A one-piece replaces your top and bottom.'; }
+  if ((item.slot === 'top' || item.slot === 'bottom') && S.tray.dress) { S.tray.dress = null; msg = 'Top and bottom replace your one-piece.'; }
+  S.tray[item.slot] = item.id;
+  renderAll();
+  if (msg) toast(msg);
+}
+function tryOn(doneMessage) {
+  if (!trayDirty()) return;
+  if (S.credits < 20) { toast('Not enough credits. Opens the credit store.'); return; }
+  var ids = trayIds(S.tray);
+  var small = ids.filter(function (id) { return SMALL_ACC.test(ITEMS[id].name); });
+  var hint = small.length ? kindLabel(ITEMS[small[0]]) : '';
+  S.credits -= 20;
+  runProgress(['Trying on your outfit…'], function () {
+    S.rendered = copy(S.tray);
+    var t = S.tray;
+    var onlyCami = t.top && ITEMS[t.top].key === 'camisole' && !t.dress && !t.outerwear && !t.shoes && !t.bag && !t.hat && !t.acc.length &&
+                   (!t.bottom || ITEMS[t.bottom].key === 'skirt');
+    /* Irene 提供真實結果圖（2026-12-09）：UQ-12 從同一張照片拆出的單品（罩衫＋皮褲＋墨鏡＋耳環）用
+       Mix & Match 疊回去，剛好是原照片本來的樣子——用這張真實結果圖取代「Simulated result」標示，
+       示範「拆出來的單品混搭組回去」這個迴圈是可信的，不是隨便疊圖 */
+    var accKeys = t.acc.map(function (id) { return ITEMS[id].key; });
+    var mixResult = !t.top && !t.dress && t.outerwear && ITEMS[t.outerwear].key === 'detectCardigan' &&
+                    t.bottom && ITEMS[t.bottom].key === 'detectPants' && !t.shoes && !t.bag && !t.hat &&
+                    accKeys.indexOf('detectSunglasses') !== -1 && accKeys.indexOf('detectEarrings') !== -1;
+    var aiLook = t.dress && ITEMS[t.dress].key === 'aiOutfit';
+    if (aiLook) onlyCami = true;
+    S.photo = onlyCami ? 'img-preview-result-camisole-01.jpg' : mixResult ? 'img-preview-result-mixmatch-01.jpg' : 'img-preview-original-01.jpg';
+    S.simulated = !onlyCami && !mixResult;
+    renderAll();
+    if (hint) toast(hint + (/s$/.test(hint) ? ' look' : ' looks') + ' tiny on a full-body photo. A waist-up photo shows them better.', null, null, 3600);
+    else toast(doneMessage || 'Outfit tried on.');
+  });
+}
+function copy(o) { var r = {}; for (var k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; }
+
+/* ───────── Edit with prompt ───────── */
+function openSheet() {
+  if (S.busy) return;
+  var ta = document.getElementById('prompt');
+  ta.value = S.lastPrompt;
+  clearErr(); updateGenBtn();
+  document.getElementById('scrim').classList.add('on', 'clear');
+  document.getElementById('sheet').classList.add('on');
+}
+function closeSheet() {
+  document.getElementById('scrim').classList.remove('on', 'clear');
+  document.getElementById('sheet').classList.remove('on');
+}
+function clearPrompt() {
+  var ta = document.getElementById('prompt');
+  ta.value = '';
+  ta.focus();
+  clearErr(); updateGenBtn();
+}
+function nextInspiration() {
+  /* Each tap writes one full prompt into the box; the next tap swaps in another. */
+  var t = INSPIRATIONS[S.inspOffset % INSPIRATIONS.length];
+  S.inspOffset = (S.inspOffset + 1) % INSPIRATIONS.length;
+  document.getElementById('prompt').value = t;
+  clearErr(); updateGenBtn();
+}
+function updateGenBtn() {
+  var v = document.getElementById('prompt').value.trim();
+  document.getElementById('genBtn').disabled = !v;
+  document.getElementById('genBtnLabel').textContent = (v && v === S.lastPrompt) ? 'Regenerate' : 'Generate';
+  document.getElementById('clearBtn').classList.toggle('show', !!v);
+}
+function clearErr() { document.getElementById('inputBox').classList.remove('err'); document.getElementById('errMsg').classList.remove('on'); }
+function showErr(t) {
+  document.getElementById('inputBox').classList.add('err');
+  var m = document.getElementById('errMsg'); m.textContent = t; m.classList.add('on');
+}
+function generate() {
+  var v = document.getElementById('prompt').value.trim();
+  if (!v) return;
+  if (OFF_TOPIC.test(v) && !/(top|shirt|skirt|dress|pants|jeans|shoes|boots|coat|camisole|cardigan|jacket|outfit|bag|hat|sunglasses|glasses|earrings|necklace|watch)/i.test(v)) {
+    showErr("Describe the clothes you want to change. You weren't charged."); return;
+  }
+  if (S.credits < 20) { showErr('Not enough credits. Opens the credit store.'); return; }
+  S.credits -= 20;
+  S.lastPrompt = v;
+  closeSheet();
+  runProgress(['Designing your items… (1/2)', 'Putting them on… (2/2)'], function () { applyPromptResult(v); });
+}
+function applyPromptResult(v) {
+  var withSkirt = /skirt/i.test(v);
+  (function () {
+    /* 不管改到幾件，結果一律先存成「一整套 Outfit」一格，再開 Save pieces sheet 列出這次生成的單品讓 user 勾選另存；
+       只改一件也一樣（2026-12-09 Irene：「就算只打一件衣服，流程也要跟 2+ 以上一樣」）。不提供 Undo。 */
+    var pieces = [mk('camisole', { ai:true, isNew:true, prompt:v })];
+    if (withSkirt) pieces.push(mk('skirt', { ai:true, isNew:true, name:'Cream midi skirt (AI)', prompt:v }));
+    S.tray = emptyTray();
+    var look = mk('aiOutfit', { ai:true, isNew:true, isOutfit:true, prompt:v,
+      name: pieces.length > 1 ? 'Camisole + midi skirt (AI)' : 'Satin camisole look (AI)' });
+    S.wardrobe.unshift(look);
+    S.tray.dress = look.id;
+    S.rendered = copy(S.tray);
+    S.photo = 'img-preview-result-camisole-01.jpg';
+    S.simulated = false;
+    S.tab = 'My Wardrobe'; S.filter = 'all';
+    renderAll();
+    document.getElementById('scroll-area').scrollTop = 0;
+    openPieces(pieces);
+  })();
+}
+
+/* 多件結果存成 Outfit 後，沿用 Upload 的「Review」sheet 列出這次生成的單品（預設全勾，點卡片保留／移除），
+   按 Add to wardrobe 才另存單品——兩個流程同一個元件、同一種操作（2026-12-09 Irene：「這兩頁可以 sync，小彈窗畫面有點亂」） */
+function openPieces(pieces) {
+  S.detectMode = 'prompt'; S.pieces = pieces; S.detectKeep = {};
+  pieces.forEach(function (it) { S.detectKeep[it.id] = true; });
+  renderDetect();
+  document.getElementById('scrim').classList.add('on');
+  document.getElementById('detectSheet').classList.add('on');
+}
+
+/* ───────── Progress ───────── */
+/* target 可以指定另一組 overlay 元素（ov/bar/lab）——分析上傳照片時用的是照片本身所在的 Save as
+   sheet 裡的 overlay，不是 preview photo 那組，避免「分析的動畫疊在不相干的 preview 照片上」
+   （2026-12-09，Irene 反饋：「分析picker裡的圖片跑的分析不應該是在preview photo跑」） */
+function runProgress(labels, done, target) {
+  S.busy = true; renderTray();
+  var ov = (target && target.ov) || document.getElementById('genOverlay');
+  var bar = (target && target.bar) || document.getElementById('genBar');
+  var lab = (target && target.lab) || document.getElementById('genLabel');
+  ov.classList.add('on'); bar.style.width = '0%';
+  var step = 0, per = 1400, total = per * labels.length, t0 = Date.now();
+  lab.textContent = labels[0];
+  var timer = setInterval(function () {
+    var el2 = Date.now() - t0;
+    var idx = Math.min(labels.length - 1, Math.floor(el2 / per));
+    if (idx !== step) { step = idx; lab.textContent = labels[idx]; }
+    bar.style.width = Math.min(100, el2 / total * 100) + '%';
+    if (el2 >= total) {
+      clearInterval(timer);
+      setTimeout(function () { ov.classList.remove('on'); S.busy = false; done(); }, 200);
+    }
+  }, 60);
+}
+
+/* ───────── Upload ───────── */
+var PICKS = ['cardigan','heels','brownDress','blazer','personOutfit','trousers','skirt','boots','goldDress','camisole'];
+/* UQ-12：photo picker 裡不會預先知道一張照片裡有幾件單品——那是分析完才知道的事。
+   這裡示範的是「選到一張有人穿著整套穿搭的照片」：picker 本身跟其他照片長得一樣（都是一張圖），
+   選完按 Add 才問使用者要存單品、存成一套、還是兩個都要（Save as 畫面可以兩個都勾，不是互斥的
+   二選一）；勾了「Individual items」才真的跑分析（2026-12-09，Irene 修正：「要可以同時存單品跟
+   full look」） */
+var OUTFIT_PHOTOS = {
+  personOutfit: { pieces: ['detectBoots','detectSunglasses','detectPants','detectEarrings','detectCardigan'] }
+};
+function openPicker() {
+  S.picked = [];
+  var g = document.getElementById('pickerGrid'); g.innerHTML = '';
+  PICKS.forEach(function (key) {
+    var c = CATALOG[key];
+    var b = el('button', 'pick'); b.type = 'button';
+    b.setAttribute('aria-label', c.name);
+    b.appendChild(img(c.img, c.name, key));
+    var n = el('span', 'n'); b.appendChild(n);
+    b.onclick = function () {
+      var at = S.picked.indexOf(key);
+      if (at >= 0) S.picked.splice(at, 1);
+      else if (S.picked.length < 10) S.picked.push(key);
+      refreshPicks();
+    };
+    b.dataset.key = key;
+    g.appendChild(b);
+  });
+  refreshPicks();
+  document.getElementById('picker').classList.add('on');
+}
+function refreshPicks() {
+  var nodes = document.querySelectorAll('#pickerGrid .pick');
+  nodes.forEach(function (b) {
+    var at = S.picked.indexOf(b.dataset.key);
+    b.classList.toggle('on', at >= 0);
+    b.querySelector('.n').textContent = at >= 0 ? (at + 1) : '';
+  });
+  /* 照設計稿 v6.48_C_02：下方是提示字 + 已選縮圖列（58pt，右上角 ✕ 可移除），
+     確認改成右上角的 btn_bar_v */
+  document.getElementById('pickCount').textContent = 'Please select 1 to 10 photos';
+  var tray = document.getElementById('pickTray'); tray.innerHTML = '';
+  S.picked.forEach(function (key) {
+    var c = CATALOG[key];
+    var t = el('div', 'sel-thumb');
+    t.appendChild(img(c.img, c.name, key));
+    var x = el('button', 'x'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + c.name);
+    x.onclick = function () { var at = S.picked.indexOf(key); if (at >= 0) S.picked.splice(at, 1); refreshPicks(); };
+    t.appendChild(x); tray.appendChild(t);
+  });
+  document.getElementById('addBtn').disabled = !S.picked.length;
+}
+function closePicker() { document.getElementById('picker').classList.remove('on'); }
+function addPicked() {
+  /* 一張照片裡有人穿著整套穿搭：不直接加入衣櫃，先問使用者要存單品還是存成一套（UQ-12）；
+     其他一般單品照片照舊直接加入衣櫃，不受影響 */
+  var outfitKey = S.picked.filter(function (k) { return OUTFIT_PHOTOS[k]; })[0];
+  var itemKeys = S.picked.filter(function (k) { return !OUTFIT_PHOTOS[k]; });
+  var added = itemKeys.map(function (k) { return mk(k, { isNew:true }); });
+  added.slice().reverse().forEach(function (it) { S.wardrobe.unshift(it); });
+  closePicker();
+  S.tab = 'My Wardrobe'; S.filter = 'all';
+  renderAll();
+  document.getElementById('scroll-area').scrollTop = 0;
+  if (added.length) toast(added.length + (added.length > 1 ? ' items' : ' item') + ' added to My Wardrobe');
+  if (outfitKey) openChoice(outfitKey);
+}
+
+/* ───────── Upload · save a person-wearing-outfit photo as items and/or as one outfit (UQ-12) ─────────
+   不是互斥的二選一：「Individual items」和「One whole outfit」各自是一個可勾選的選項，
+   兩個都勾就兩個都存（2026-12-09，Irene 反饋：「要可以同時存單品跟 full look」） */
+/* 分析之前無從判斷照片是不是 full outfit，所以照片一律先存成整套，再另外問要不要拆單品
+   （2026-12-15 Irene，PM 已確認；Figma cmpC_saveas_v2 7277:46571） */
+function openChoice(key) {
+  S.choiceKey = key;
+  S.wardrobe.unshift(mk(key, { isNew:true, isOutfit:true }));
+  renderAll();
+  document.getElementById('scroll-area').scrollTop = 0;
+  document.getElementById('scrim').classList.add('on');
+  document.getElementById('choiceSheet').classList.add('on');
+}
+function closeChoice() {
+  document.getElementById('choiceSheet').classList.remove('on');
+  document.getElementById('uploadAnalyzeOverlay').classList.remove('on');
+  if (!document.getElementById('sheet').classList.contains('on') && !document.getElementById('outfitSheet').classList.contains('on') && !document.getElementById('helpSheet').classList.contains('on') && !document.getElementById('detectSheet').classList.contains('on')) document.getElementById('scrim').classList.remove('on');
+}
+function chooseContinue() {
+  var key = S.choiceKey;
+  if (S.credits < 20) { toast('Not enough credits. Opens the credit store.'); return; }
+  S.credits -= 20;
+  /* 分析的進度動畫疊在這張照片本身上（Save as sheet 裡的 overlay），不是疊在 preview photo 上 */
+  document.getElementById('uploadAnalyzePhoto').src = imgUrl(CATALOG[key].img);
+  runProgress(['Analyzing your photo…'], function () {
+    closeChoice();
+    renderAll();
+    document.getElementById('scroll-area').scrollTop = 0;
+    openDetect(key);
+  }, {
+    ov: document.getElementById('uploadAnalyzeOverlay'),
+    bar: document.getElementById('uploadAnalyzeBar'),
+    lab: document.getElementById('uploadAnalyzeLabel')
+  });
+}
+
+/* ───────── Upload · multi-item detection (UQ-12) ───────── */
+function openDetect(key) {
+  S.detectMode = 'photo';
+  S.detectKey = key;
+  S.detectKeep = {};
+  OUTFIT_PHOTOS[key].pieces.forEach(function (k) { S.detectKeep[k] = true; });
+  renderDetect();
+  document.getElementById('scrim').classList.add('on');
+  document.getElementById('detectSheet').classList.add('on');
+}
+function renderDetect() {
+  var prompt = S.detectMode === 'prompt';
+  /* 每張卡片：{ id: 保留狀態的 key, key: CATALOG key, name } */
+  var cards = prompt
+    ? S.pieces.map(function (it) { return { id: it.id, key: it.key, name: it.name }; })
+    : OUTFIT_PHOTOS[S.detectKey].pieces.map(function (k) { return { id: k, key: k, name: CATALOG[k].name }; });
+  /* 2026-12-17 Save pieces 文案定案（Irene 選）。原文「Outfit saved to My Wardrobe. Also save this piece to use in Mix & Match?
+     Tap a card to keep or remove it.」Irene 看不懂 → 標題直接問、內文先說整套已存再說另存的用途；單件多件同一句 */
+  document.querySelector('#detectSheet .sheet-head .t').textContent = prompt ? 'Save individual items?' : 'Review photo';
+  document.getElementById('detectSheet').setAttribute('aria-label', prompt ? 'Save individual items?' : 'Review photo');
+  document.getElementById('detectHelper').textContent = prompt
+    ? 'Outfit saved to My Wardrobe. Save items separately to mix and match with your other clothes.'
+    : 'We found ' + cards.length + ' items in this photo. Tap a card to keep or remove it.';
+  var g = document.getElementById('detectGrid'); g.innerHTML = '';
+  cards.forEach(function (c) {
+    var kept = S.detectKeep[c.id];
+    var cell = el('button', 'o-cell' + (kept ? '' : ' excluded')); cell.type = 'button';
+    cell.setAttribute('aria-label', c.name + (kept ? ', kept' : ', removed'));
+    var box = el('div', 'box'); box.appendChild(img(CATALOG[c.key].img, c.name, c.key)); cell.appendChild(box);
+    var ck = el('span', 'keepCheck'); ck.appendChild(svgIcon(ICON_CHECK, 9)); cell.appendChild(ck);
+    cell.appendChild(el('div', null, catLabel(CATALOG[c.key].slot)));
+    cell.onclick = function () { S.detectKeep[c.id] = !S.detectKeep[c.id]; renderDetect(); };
+    g.appendChild(cell);
+  });
+  var keepCount = cards.filter(function (c) { return S.detectKeep[c.id]; }).length;
+  document.getElementById('detectAddBtn').disabled = keepCount === 0;
+  document.getElementById('detectSheet').classList.toggle('pieces', prompt);
+  document.getElementById('detectSkipBtn').style.display = prompt ? '' : 'none';
+  document.getElementById('detectAddBtn').textContent = prompt
+    ? 'Save ' + keepCount + (keepCount === 1 ? ' item' : ' items')
+    : 'Add to wardrobe';
+}
+function closeDetect() {
+  document.getElementById('detectSheet').classList.remove('on');
+  if (!document.getElementById('sheet').classList.contains('on') && !document.getElementById('outfitSheet').classList.contains('on') && !document.getElementById('helpSheet').classList.contains('on') && !document.getElementById('choiceSheet').classList.contains('on')) document.getElementById('scrim').classList.remove('on');
+}
+function confirmDetect() {
+  if (S.detectMode === 'prompt') {
+    var keep = S.pieces.filter(function (it) { return S.detectKeep[it.id]; });
+    keep.slice().reverse().forEach(function (it) { S.wardrobe.splice(1, 0, it); });
+    closeDetect(); renderAll();
+    toast(keep.length > 1 ? keep.length + ' pieces added. Use them in Mix & Match.' : '1 piece added. Use it in Mix & Match.');
+    return;
+  }
+  var pieces = OUTFIT_PHOTOS[S.detectKey].pieces;
+  var keptKeys = pieces.filter(function (k) { return S.detectKeep[k]; });
+  var added = keptKeys.map(function (k) { return mk(k, { isNew:true }); });
+  added.slice().reverse().forEach(function (it) { S.wardrobe.unshift(it); });
+  closeDetect();
+  renderAll();
+  document.getElementById('scroll-area').scrollTop = 0;
+  toast(added.length ? (added.length + (added.length > 1 ? ' items' : ' item') + ' added to My Wardrobe') : 'Nothing kept from this photo');
+}
+
+/* ───────── Toast ───────── */
+var toastTimer;
+function toast(text, actionLabel, action, ms) {
+  var t = document.getElementById('toast'), a = document.getElementById('toastAction');
+  document.getElementById('toastText').textContent = text;
+  if (actionLabel) { a.style.display = 'inline'; a.textContent = actionLabel; a.onclick = function () { t.classList.remove('on'); action(); }; }
+  else { a.style.display = 'none'; a.onclick = null; }
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('on'); }, ms || 2400);
+}
+
+/* 截圖用：?shot=pieces 直接開到 Save pieces（&multi=1 兩件、&bare=1 拿掉手機外框） */
+var QS = new URLSearchParams(location.search);
+var SHOT = QS.get('shot') === 'pieces';
+
+/* ───────── Launcher (prototype entry screen) ───────── */
+function enterRoom() { document.getElementById('launcher').classList.remove('on'); }
+function showLauncher() { document.getElementById('launcher').classList.add('on'); }
+function exitRoom() { resetDemo(); showLauncher(); }
+
+/* ───────── Boot ───────── */
+function resetDemo() { ITEMS = {}; S = initialState(); closeSheet(); closeOutfit(); closeHelp(); closePicker(); closeDetect(); closeChoice(); renderAll(); }
+document.getElementById('prompt').addEventListener('input', function () { clearErr(); updateGenBtn(); });
+resetDemo();
+/* 開啟時停在 lobby（2026-12-14 Sophie：「index 的首頁應該是在 lobby」）——
+   點「AI Wardrobe」那一格才用 enterRoom() 進房間。 */
+showLauncher();
+
+/* 分頁列是「現在捲到哪一段」的指示燈（scrollspy），不是切頁重灌：
+   My Wardrobe、HOT、New、Costume…全部串成同一條可捲動清單，捲動時只更新分頁列高亮，
+   不重建格子、不強制 scrollTop，跟官方 Wardrobe 錄影裡的捲動體驗一致
+   （2026-12-09 依 Irene 提供的官方錄影調整；取代先前切頁＋reset scrollTop、容易卡住或跳格的版本） */
+(function () {
+  var area = document.getElementById('scroll-area');
+  area.addEventListener('scroll', function () {
+    if (!SECTION_BOUNDS.length) return;
+    var pos = area.scrollTop + 4, current = SECTION_BOUNDS[0].tab;
+    for (var i = 0; i < SECTION_BOUNDS.length; i++) {
+      if (SECTION_BOUNDS[i].top <= pos) current = SECTION_BOUNDS[i].tab; else break;
+    }
+    /* 2026-12-17：捲到底時，最後幾段的起點到不了頂端，原本會高亮成前面某一段
+       （點 Everyday 卻亮 New）。捲到底就亮最後一段；剛點分頁的 700ms 內不覆寫，尊重使用者點的那顆。 */
+    if (area.scrollTop + area.clientHeight >= area.scrollHeight - 2) current = SECTION_BOUNDS[SECTION_BOUNDS.length - 1].tab;
+    if (Date.now() - (window.__tabClickAt || 0) < 700) current = S.tab;
+    if (current !== S.tab) { S.tab = current; renderTabs(); renderFilter(); }
+    /* 每次捷動都重新校正一次，不等 S.tab 剛好變化才收
+       （2026-12-15 Sophie：捷過 My Wardrobe 了分類列還在） */
+    syncChipRow();
+  });
+})();
+
+/* Mobile scale (pf-app-prototype §2.3) */
+(function () {
+  var MOBILE_MAX = 480, DESIGN_W = 320, DESIGN_H = 693, root = document.documentElement;
+  var CAN_ZOOM = !!(window.CSS && CSS.supports && CSS.supports('zoom', '1.5'));
+  /* 量一次真實的 safe-area inset：artifact 的 iframe 與桌機瀏覽器都會是 0，
+     那就是預覽環境，補畫 status bar（44）並把下方留白歸零，比例才跟設計稿一致。 */
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);pointer-events:none;visibility:hidden';
+  document.body.appendChild(probe);
+  var REAL_TOP = probe.getBoundingClientRect().height;
+  probe.style.height = 'env(safe-area-inset-bottom,0px)';
+  var REAL_BOT = probe.getBoundingClientRect().height;
+  probe.parentNode.removeChild(probe);
+  if (!REAL_TOP) root.classList.add('no-inset');
+  var cs = getComputedStyle(root);
+  var BASE_SAFE_TOP = REAL_TOP || 44;
+  var BASE_SAFE_BOT = REAL_BOT || (REAL_TOP ? parseFloat(cs.getPropertyValue('--safe-bot')) || 20 : 0);
+  function applyMobileScale() {
+    var frame = document.querySelector('.phone-frame');
+    if (!frame) return;
+    if (window.innerWidth > MOBILE_MAX) {
+      frame.style.transform = '';
+      root.style.removeProperty('--mob-scale'); root.style.removeProperty('--safe-top'); root.style.removeProperty('--safe-bot');
+      /* 桌機預覽：把 frame 縮放到填滿視窗高度（2026-12-14 Sophie：「圖還是糊的」）。
+         原本固定 320×693，在 DPR 1 的螢幕上整個畫面只有 320 實體像素，
+         20pt 的 icon 就只有 20 像素可用，看起來一定糊——不是 icon 檔案的問題。
+         跟 ymk-hair 那幾份一樣改成 fit-to-height，但用 zoom 而不是 transform：
+         zoom 會重算版面，icon 以放大後的尺寸重新畫；transform 只是把小圖拉大。
+         上限 3 倍，避免超大螢幕上誇張。 */
+      var fit = Math.min(3, (window.innerHeight - 24) / DESIGN_H);
+      frame.style.zoom = (CAN_ZOOM && Math.abs(fit - 1) > 0.01) ? fit : '';
+      return;
+    }
+    var scale = window.innerWidth / DESIGN_W;
+    /* 手機尺寸的縮放改用 zoom，不用 transform（2026-12-14 Sophie：「icon 還是很糊」）——
+       transform:scale() 會讓 Chrome 以「縮放前」的解析度把整層點陣化再放大，
+       所以 20pt 的 icon 永遠只有 20pt 的細節，縮放多少都一樣糊（實測 will-change、
+       backface-visibility 都救不回來，數值一模一樣）。zoom 是改版面尺寸，
+       icon 會直接以放大後的尺寸重新算，邊緣才會銳利。
+       瀏覽器不支援 zoom 時退回原本的 transform 作法，版面結果一致。 */
+    if (CAN_ZOOM) {
+      frame.style.transform = '';
+      frame.style.zoom = scale;
+    } else {
+      frame.style.zoom = '';
+      frame.style.transformOrigin = 'top left';
+      frame.style.transform = 'scale(' + scale + ')';
+    }
+    root.style.setProperty('--mob-scale', scale);
+    /* 真機：env() 是裝置 px，要除以 scale 才會回到 320 的版面座標。
+       預覽（沒有 safe area）：那 44 是設計稿上的 44，不必換算，直接沿用 .no-inset 的值。 */
+    if (root.classList.contains('no-inset')) {
+      root.style.removeProperty('--safe-top');
+      root.style.removeProperty('--safe-bot');
+    } else {
+      root.style.setProperty('--safe-top', (BASE_SAFE_TOP / scale) + 'px');
+      root.style.setProperty('--safe-bot', (BASE_SAFE_BOT / scale) + 'px');
+    }
+  }
+  applyMobileScale();
+  window.addEventListener('resize', applyMobileScale);
+  window.addEventListener('orientationchange', applyMobileScale);
+})();
+</script>
+<script>
+/* 截圖模式：?shot=pieces 直接進到「生成完成 → Save pieces」的靜態畫面 */
+if (SHOT) {
+  enterRoom();
+  if (QS.get('bare')) document.body.classList.add('bare');
+  applyPromptResult(QS.get('multi') ? 'Change to a satin camisole and a midi skirt' : 'Change the top to a satin camisole');
+}
+</script>
+
+
+</body></html>
