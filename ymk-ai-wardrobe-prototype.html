@@ -774,11 +774,15 @@ body,.phone-frame{ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","S
 #detectSheet .add-btn{ width:140px; min-width:0; height:28px; padding:0; border-radius:20px;
   background:var(--pink); font-size:11px; font-weight:590; margin-left:0; }
 #detectSheet .add-btn:disabled{ background:#F3C2D2; }
-/* 2026-12-17 Save pieces 文案定案（Irene 選）：Skip ＋「Save N item(s)」兩顆並排；只在 Save pieces（prompt）出現，Review photo 不變 */
+/* 2026-12-17 Save pieces 文案定案（Irene 選）：Skip ＋「Save N item(s)」兩顆並排；只在 Save pieces（prompt）出現，Review photo 不變。
+   尺寸照 DS button-primary / button-secondary 140×28、radius 20，間距 10——和 13_saveas 的 Not now ／ Find pieces 一樣（.saveas-foot）。
+   Skip = DS btn_l_v sec：白底、1px INSIDE 黑 20%（line-button）框、text-primary。 */
 #detectSheet .sheet-foot{ gap:10px; }
-#detectSheet .skip-btn{ width:120px; height:28px; border-radius:20px; border:1px solid #D9D9D9;
-  background:#fff; color:#333; font-size:11px; font-weight:590; }
-#detectSheet.pieces .add-btn{ width:120px; }
+#detectSheet .skip-btn{ flex:none; width:140px; height:28px; border-radius:20px; border:1px solid rgba(0,0,0,.2);
+  box-sizing:border-box; background:#fff; color:var(--ymk-ink);
+  font-family:"SF Pro",-apple-system,system-ui,sans-serif; font-size:11px; font-weight:590; }
+#detectSheet.pieces .add-btn{ flex:none; width:140px;
+  font-family:"SF Pro",-apple-system,system-ui,sans-serif; font-size:11px; font-weight:590; }
 body.bare .phone-frame{ border-radius:0 !important; box-shadow:none !important; }
 body.bare .device-wrap{ background:#000; }
 
