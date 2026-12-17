@@ -781,6 +781,319 @@ body,.phone-frame{ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","S
 #detectSheet.pieces .add-btn{ width:120px; }
 body.bare .phone-frame{ border-radius:0 !important; box-shadow:none !important; }
 body.bare .device-wrap{ background:#000; }
+
+/* ── 選圖頁縮圖取景（2026-12-14 Sophie：「太滿，和 PM 的差不多」）──
+   設計稿的 105×105 是相機膠卷的實拍照，所以是 cover 填滿；
+   但 PM 給的素材是去背／白底商品圖，cover 會把衣服切掉又顯得很擠。
+   格子尺寸與間距維持設計稿，改成 contain + 留白，跟 PM 版一致。 */
+.pick{ background:#fff; }
+.pick img{ width:100%; height:100%; object-fit:contain; padding:0; }
+.picker-foot .sel-thumb img{ object-fit:contain; padding:0; background:#fff; }
+
+/* ── Analyzing：白卡不變，遮罩改成蓋滿整個畫面的黑玻璃
+   （2026-12-14 Sophie：「分析的 dialog 底下應該是黑玻璃」）──
+   取樣她的截圖：白 255 → 128、#eaeaea 234 → 117，推回去就是黑 50%，沒有模糊。
+   原本這層放在 #choiceSheet 裡，inset:0 只蓋得住面板，上面的照片區和 bar 不會暗；
+   所以 DOM 上把它搬到畫面層，遮罩才會蓋到整個畫面。白卡與內容維持 analyzing (7202:784698)。 */
+#uploadAnalyzeOverlay{ z-index:90; justify-content:center; }
+.album .cover.ready{ background-position:center; }
+
+/* ── compare icon 的 alpha（2026-12-14 Sophie：「套過衣服的話 compare alpha 要變成 1.0」）──
+   DS 的 btn_fr_view_compare 把 opacity 0.3 畫在 svg 裡，CSS 的 opacity 只會再相乘、調不回 1，
+   所以另外存一份沒有 0.3 的 icon-view-compare-on.svg，套過衣服時換圖。
+   lobby 的照片在這份 prototype 不會變，所以維持 0.3。 */
+.stage.simulated .compare{ background-image:url("assets/icons/icon-compare-active.svg"); }
+
+/* ── 預覽環境的 status bar（2026-12-14 Sophie：「top bar 的尺寸不對」）──
+   設計稿是 320_bar_iOS_staus 44 + 320_bar_top_v 38 + view 468 + down 144 = 694。
+   真機上 44 那條由 iOS 自己畫，所以 skill 的規則是手機寬度就把 .status-bar 藏起來、
+   用 env(safe-area-inset-top) 留白。但 artifact 面板是 iframe、桌機瀏覽器也沒有 safe area，
+   env() 會回 0，於是那 44pt 變成一塊空白，top bar 就「浮」在最上面、比例看起來不對。
+   作法：量一次真實的 inset，量到 0 就視為預覽環境，補畫 status bar、上 44 下 0。 */
+html.no-inset{ --safe-top:44px; --safe-bot:0px; }
+html.no-inset .status-bar{ display:flex; }
+
+/* ── chip／選單的文字框改用量到的固定寬（2026-12-14 Sophie：「3 應該要顯示完整的名字」）──
+   寬度仍然是固定值，換類別不會跳；只是這個值由 sizeFilterLabel() 依實際字型量出來。
+   46.2 = 左右 padding 10.6×2 + gap 3 + 箭頭 22。 */
+.filter-btn{ width:calc(var(--fl-w, 75px) + 46.2px); }
+.filter-btn > span:not(.lead){ flex:0 0 var(--fl-w, 75px); width:var(--fl-w, 75px); }
+.filter-menu{ width:calc(var(--fl-w, 75px) + 46.2px); }
+.filter-menu button > span:nth-of-type(2){ flex:0 0 var(--fl-w, 75px); width:var(--fl-w, 75px); }
+
+/* ── 未勾選的縮圖（2026-12-14 Sophie）──
+   1) 不打灰：縮圖本身維持原樣，只靠右上角的記號區分。
+   2) 未勾選用 WIP_btn_thumb_select 的 N_photo variant（Frame 75630 實際用的那個）：
+      18pt 圓、底 #09090B 60%、框白 40% 0.5pt、背後模糊 2。
+      這一顆用 CSS 畫而不是貼 SVG——backdrop-filter 在 background-image 的 SVG 裡不會生效。
+   白卡上的 choice（Save as）仍用 N variant 的淺色圈，兩者不同。 */
+#detectGrid .o-cell.excluded .box{ opacity:1; }
+#detectGrid .o-cell.excluded .keepCheck{
+  background-image:none; background-color:rgba(9,9,11,.6);
+  border:.5px solid rgba(255,255,255,.4); border-radius:50%; box-sizing:border-box;
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+
+/* ── icon 鋸齒（2026-12-15 Sophie：「放大鏡鋸齒超明顯，男女切換的陰影外框也是」）──
+   這幾顆 DS icon 從 Figma 匯出時，陰影是寫成 SVG 內部的 <filter>。
+   SVG filter 會被瀏覽器以「固定解析度」先點陣化再縮放，所以畫面一放大就看得到階梯狀邊緣——
+   她指的兩顆（放大鏡、男女切換）剛好就是全部 icon 裡唯二帶 filter 的。
+   作法：把 <filter> 從 SVG 裡拿掉，變成純向量路徑；陰影改用 CSS filter: drop-shadow()，
+   由合成階段以裝置解析度套用，不會被點陣化。
+   參數照原本的 filter：放大鏡 stdDeviation 1 / 黑 80%，切換 stdDeviation 1.5 / 黑 33%
+   （CSS 的模糊半徑約為 stdDeviation 的兩倍）。 */
+.tile:not(.action)::after,
+.stage .gender,
+.coin,
+#sheet .credit .coin,
+.launcher-photo .view-icons img[src$="icon-view-finetune@4x.png"]{ filter:none; }
+
+/* ── filter 攤開成 chip 列 + Mix & Match 移到底部列（2026-12-15，與 Irene 討論後）──
+   一列橫向捲動、chip 帶件數；分頁列選中是實心粉底白字，filter chip 一律有外框、
+   選中換成粉框 + 淡粉底，兩列才不會長得一樣。 */
+#filterBtn, #filterMenu{ display:none !important; }
+.filter-row{ display:block; padding:0 0 12px; }
+#chipRow{ display:flex; align-items:center; gap:6px; padding:0 11px;
+  height:32px; overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:none; -ms-overflow-style:none; }
+#chipRow::-webkit-scrollbar{ display:none; width:0; height:0; }
+.fchip{ flex:none; display:flex; align-items:center; gap:4px; height:32px; padding:0 10px;
+  border:.6px solid rgba(0,0,0,.2); border-radius:16px; background:#fff;
+  font-family:"SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:11px; font-weight:590; color:#000; white-space:nowrap; }
+.fchip .n{ flex:none; box-sizing:border-box; min-width:20px; height:14px; padding:0 4px;
+  display:flex; align-items:center; justify-content:center; border-radius:9px;
+  background:rgba(0,0,0,.05); font-family:"SF Pro Text",-apple-system,system-ui,sans-serif;
+  font-size:9px; font-weight:600; color:rgba(0,0,0,.8); }
+.fchip.on{ border-color:var(--pink); color:var(--pink); background:rgba(242,59,119,.07); }
+.fchip.on .n{ background:rgba(242,59,119,.12); color:var(--pink); }
+
+.bottombar .mode-wrap{ margin:0; gap:6px; align-items:center; }
+.bottombar .mode-label{ font-size:11px; font-weight:500; color:var(--ymk-ink); }
+/* ── 2026-12-15 Sophie 回饋 ── */
+/* #2 done 角標改用 DS tag_thumb_done_LT（34x12 #3EC100），與 tag_thumb_new 同寬高同切角 */
+.tile .check{ left:-1px; top:-1px; width:34px; height:12px; padding:0; border-radius:0;
+  background:url("assets/icons/icon-tag-thumb-done.svg") no-repeat left top/34px 12px; }
+.tile .check > svg{ display:none; }
+/* #3 Mix & Match toggle：整顆可按，內部兩半不吃點擊 */
+.mode-wrap{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.mode-seg button{ pointer-events:none; }
+.mode-wrap .help-btn{ pointer-events:auto; cursor:pointer; }
+/* #4 Mix & Match 選取＝右上角數字（18x18，位置對齊 DS WIP_btn_thumb_select 的 4/4） */
+.tile .pick-n{ position:absolute; right:4px; top:4px; width:18px; height:18px; border-radius:50%;
+  background:var(--pink); color:#fff; display:flex; align-items:center; justify-content:center;
+  font-family:"SF Pro Text",-apple-system,system-ui,sans-serif; font-size:10px; font-weight:600; line-height:1; }
+/* mix 模式下選取改用數字，外框回到一般 thumbnail 的 0.6px，格子不會因為選取而位移 */
+.scroll-area.mix-lock .tile.sel{ border:.6px solid var(--ymk-stroke); }
+.scroll-area.mix-lock .tile.sel .badge-new{ display:none; }
+/* #5 不支援的整段不顯示，取代原本打灰 */
+/* 混搭時只隱藏「整套穿搭」，不看分頁（2026-12-16 Sophie）——
+   原本是「非 My Wardrobe 的全部隱藏」，但其他分類之後也會有單品，
+   那時候就該能混搭。改成只看是不是整套，規則才不會過期。 */
+.scroll-area.mix-lock .grid > .outfit-item,
+.scroll-area.mix-lock .grid > .template{ display:none; }
+/* ── 2026-12-15 Sophie：三張 Figma 對稿 ── */
+/* A. My Wardrobe category chip → DS 320_tab_C_02（Figma 7189:154980 lv_filter）
+      18 高、radius 20、pad 8/2/2/2、gap 4；未選無框，選中才上 1px 框 */
+#chipRow{ gap:10px; height:18px; padding:0 11px; }
+.filter-row{ padding:0 0 10px; }
+.fchip{ height:18px; padding:2px 2px 2px 8px; gap:4px; border:1px solid transparent; border-radius:20px;
+  background:#fff; font-family:"SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:10px; font-weight:590; color:var(--ymk-ink); }
+.fchip .n{ min-width:20px; width:22px; height:14px; padding:1px 4px 2px; border-radius:9px;
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+  background:rgba(0,0,0,.05); font-family:"SF Pro Text",-apple-system,system-ui,sans-serif;
+  font-size:9px; font-weight:600; color:rgba(0,0,0,.8); }
+
+/* B. Outfit 面板縮圖 → 70x88、下方 21pt category 帶、右上 DS btn_thumb_X 15pt@3/3 */
+.outfit-grid{ display:flex; flex-wrap:wrap; gap:6px; }
+.o-cell{ position:relative; width:70px; height:88px; font-size:0; }
+.o-cell .box{ position:relative; width:70px; height:88px; border:.6px solid var(--ymk-stroke);
+  border-radius:8px; background:#fff; overflow:hidden; }
+.o-cell .box img{ position:absolute; left:0; top:0; width:100%; height:67px; object-fit:contain; }
+.o-cell .cap{ position:absolute; left:0; right:0; bottom:0; height:21px; background:#fff;
+  display:flex; align-items:center; justify-content:center; padding:0 8px;
+  font-family:"SF Pro Text",-apple-system,system-ui,sans-serif; font-size:7.5px; line-height:8.5px;
+  font-weight:400; color:var(--ymk-ink); text-align:center; }
+.o-cell .minus{ position:absolute; right:3px; top:3px; width:15px; height:15px; padding:0; border:0;
+  border-radius:0; background:url("assets/icons/icon-remove-slot.svg") no-repeat center/15px 15px; }
+.o-cell .minus > svg{ display:none; }
+/* + Outerwear 類按鈕 → DS btn_m（1px 框、radius 20、12/semibold） */
+.add-chips{ display:flex; flex-wrap:wrap; gap:10px; }
+.add-chip{ display:flex; align-items:center; justify-content:center; gap:4px; height:auto;
+  padding:6px 10px; border:1px solid rgba(0,0,0,.2); border-radius:20px; background:#fff;
+  font-family:"SF Pro",-apple-system,system-ui,sans-serif; font-size:12px; font-weight:590;
+  color:var(--ymk-ink); white-space:nowrap; }
+
+/* C. Save as → 已存＋另問拆單品（次要鍵用 DS btn_l_v=sec，1px 框） */
+.saveas-foot{ display:flex; gap:10px; align-items:center; justify-content:center; }
+.saveas-foot .btn-sec,
+.saveas-foot .add-btn{ flex:none; width:140px; height:28px; border-radius:20px;
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  font-family:"SF Pro",-apple-system,system-ui,sans-serif; font-size:11px; font-weight:590; }
+.saveas-foot .btn-sec{ background:#fff; border:1px solid rgba(0,0,0,.2); color:var(--ymk-ink); }
+.saveas-foot .add-btn{ background:var(--pink); border:0; color:#fff; }
+/* ── 2026-12-15 Sophie 追加 ── */
+/* category chip 選中態改成粉色（Figma 7189:154765）：
+   1px #f23b77 框、底色透明、數字膠囊底 7% 粉；字色、數字色不變 */
+/* ↑ 12-15 粉框版已由下方 12-17 粉底版取代 */
+/* 2026-12-17 主管意見：選中從「粉框」改成「淺粉底」，框線拿掉（保留 1px 透明框，選取不位移）。
+   底 = DS brand-primary-07（#F23B7712，疊白 ≈ #FEF1F5），和正式版修圖 Lobby 底部分類「人像美容」選中底同色
+   （實機截圖取樣 #FEF2F5）；字粉；件數圈白底粉字。 */
+.fchip.on{ border-color:transparent; background:rgba(242,59,119,.0706); color:var(--pink); }
+.fchip.on .n{ background:#fff; color:var(--pink); }
+/* 2026-12-17：件數一位數用 14×14 正圓（省空間），兩位數以上才撐成 pill（左右 padding 4、高 14、圓角 7）。
+   取代 DS 原本固定 22×14 的 count-pill。 */
+.fchip .n{ box-sizing:border-box; width:auto; min-width:14px; height:14px; padding:0 4px; border-radius:7px;
+  display:inline-flex; align-items:center; justify-content:center; line-height:14px; }
+/* 分隔線（Figma 7295:368686）：1px rgba(0,0,0,.2)，上下各 6pt，整塊 13 高 */
+.section-divider{ grid-column:1/-1; height:13px; margin:0; padding:6px 0; background:none;
+  box-sizing:border-box; }
+.section-divider::before{ content:""; display:block; height:1px; border-radius:1px;
+  background:rgba(0,0,0,.2); }
+/* —— 2026-12-15 Sophie 第四輪 —— */
+/* Find pieces 字重被 #choiceSheet .add-btn 的 600 贏走，拉回 Figma 的 SF Pro Semibold 590 */
+#choiceSheet .saveas-foot .btn-sec,
+#choiceSheet .saveas-foot .add-btn{ font-family:"SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:11px; font-weight:590; }
+/* N 角標：icon-tag-n.svg 原圖 13x14（圓在上方 13x13），原本塞進 13x13 的框再置中，
+   上下各被削 0.5px——框改成 13x14、靠左上，圓就不會被切 */
+.launcher-feature .badge{ width:13px; height:14px;
+  background-size:13px 14px; background-position:left top; }
+/* —— 2026-12-15 Sophie：手機上補回 iOS 狀態列 ——
+   原本的規則是「手機寬度就藏起來，交給 iOS 自己畫」，但在 artifact／瀏覽器裡
+   頁面看不到真正的狀態列，只剩一條空白帶。改成一律畫，對照 Figma 320_bar_iOS_staus。 */
+.status-bar{ display:flex !important; align-items:flex-end; justify-content:space-between;
+  padding:0 27px 10px 39px; color:#000; pointer-events:none; }
+.sb-time{ font-family:"SF Compact Display","SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:15px; font-weight:500; letter-spacing:-.232px; line-height:1; }
+.sb-right{ display:flex; align-items:center; gap:6px; }
+.sb-sig{ display:block; }
+.sb-net{ font-family:"SF Compact Display","SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:12.4px; font-weight:500; letter-spacing:-.232px; line-height:1; }
+.sb-batt{ position:relative; display:flex; align-items:center; justify-content:center;
+  width:21px; height:11px; border-radius:3px; background:#34C759; }
+.sb-batt b{ font-family:"SF Compact Display","SF Pro",-apple-system,system-ui,sans-serif;
+  font-size:9px; font-weight:500; color:#fff; letter-spacing:-.2px; line-height:1; }
+.sb-batt::after{ content:""; position:absolute; right:-2.4px; top:3.7px; width:1.3px; height:3.7px;
+  border-radius:0 1px 1px 0; background:rgba(0,0,0,.35); }
+/* —— 2026-12-15 Sophie：縮圖框線的「渲染補償」，只改 prototype，**DS 不動** ——
+   DS / 給 RD 的 Figma guideline 維持 0.6px rgba(0,0,0,.15)。
+   原因（已在 Sophie 的 iPhone 14 Pro Max 實機量測確認，2026-12-15）：
+   Safari 會把次像素 border 「無條件捨去」到整數個實體像素：
+     寫 0.6px → 0.6 × DPR 3 = 1.8 → 捨去成 1 個 → used = 0.3333px → 畫出 1.34 個實體像素
+   而 Figma 要的是 0.6 × 1.3438 × 3 = 2.42 個，所以實機上線少了 45%，看起來就淡。
+   （Chromium 方向相反：進位到 1 viewport px，畫出 3 個，所以在電腦上看不出來。）
+   0.8px → 0.8 × 3 = 2.4 → 捨去成 2 個 → 畫出 2.69 個，最接近 Figma 的 2.42。
+   Sophie 在實機測試頁上目測選的也是 0.8px（A2）。色值全部不變，DS 也不變。
+   注：本來就是 1px 的元件（按鈕、chip）不用改——1 × 3 = 3 本來就是整數，實機畫出 4.03，正確。 */
+.tile{ border-width:.8px; }
+.o-cell .box{ border-width:.8px; }
+.slot-cell{ border-width:.8px; }
+#detectGrid .o-cell{ border-width:.8px; }
+.input, #sheet .input{ border-width:.8px; }
+.scroll-area.mix-lock .tile.sel{ border-width:.8px; }
+/* —— 2026-12-15 Sophie：直線分隔線改用 gradient 畫，不再用 border ——
+   量到的問題：瀏覽器會把次像素 border 夾到最少 1 個 viewport px，
+   所以 0.5px 的線在手機上實際畫出 3 個實體像素，Figma 要的是 2 個——粗了 50%。
+   gradient 是「畫」出來的不會被夾，量測結果剛好 2 個實體像素、色值 (234,234,234) 正確。
+   色值全部沒變，DS 也沒變，只是換一種畫法。 */
+.bottombar{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,var(--ymk-line) 0,var(--ymk-line) .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
+.sheet-foot{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,var(--ymk-line) 0,var(--ymk-line) .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
+.launcher-tabs{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,#eaeaea 0,#eaeaea .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
+.picker-foot .sel-hint{ border-top:0 !important;
+  background-image:linear-gradient(to bottom,rgba(0,0,0,.2) 0,rgba(0,0,0,.2) .5px,rgba(0,0,0,0) .5px);
+  background-repeat:no-repeat; background-size:100% 100%; }
+/* —— 2026-12-15 Sophie 第五輪：對稿 7189:154765 量出來的三個差異 —— */
+
+/* 1. 縮圖列行距 12 → 6。
+   Figma 320_thumb_Wardrobe_list（298 寬那層）counterAxisSpacing = 6，
+   子項 y = 0 / 94，所以 pitch = 88 + 6。我原本寫 12，實機量出 pitch 99.7 對上 88+12。
+   （外層 320 寬那個 list 的 12 是「filter 列到縮圖列」的間距，不是行距——我之前讀錯層了。） */
+.grid{ gap:6px; }
+
+/* 2. category chip 高度 18 → 20。
+   Figma 的 320_tab_C_02 框線是 OUTSIDE 對齊：18pt 的框 + 外面 1px 框 = 畫出來 20pt。
+   CSS 的 border 是畫在裡面（border-box），所以直接寫 18 會矮 2pt。
+   20 = 1（框）+ 2（pad）+ 14（num 膚囊）+ 2 + 1，內部結構和 Figma 一致。 */
+#chipRow{ height:20px; }
+.fchip{ height:20px; }
+/* —— 2026-12-15 Sophie 第六輪：Review photo 對稿 7287:331880 —— */
+/* (1) 面板高度：原本寫死 62%（= 430），比 Figma 的 412 高 18。
+       Figma 是「卡在照片區正下方」：44（status）+ 38（top bar）+ 200（view）= 282，
+       改成用 top 釘住，高度自己擐到底，換機型也不會跡掉。 */
+#detectSheet{ top:calc(var(--safe-top) + 238px); height:auto; }
+/* (2) 縮圖不要被裁：素材是去背／白底商品圖，cover 會把衣服切掉，
+       和選圖頁、Outfit 面板一致改成 contain。 */
+#detectGrid .o-cell .box{ width:70px; height:67px; border:0; }   /* 圖片區 = 88 - 21（文字帶），
+       不能讓 .o-cell .box 的 height:88 蓋過 inset，不然圖會被文字帶壓到 */
+#detectGrid .o-cell .box img{ object-fit:contain; }
+/* (3) 面板底部不該有分隔線：Figma 的 Review photo、Outfit、Save as 三個 sheet_foot 都沒有框線。
+       （之前我把分隔線改成 gradient 時連這裡一起畫了。底部列 .bottombar 的線要保留。） */
+.sheet-foot{ border-top:0 !important; background-image:none !important; }
+/* —— 2026-12-15 Sophie：搭配列（Try on 那排）的陰影 ——
+   Figma bar_outfit 320x72：DROP_SHADOW radius 8、offset 0,0、#000000 @ 20%。
+   原本寫 4px，模糊半徑只有一半，在白底上幾乎看不到，
+   所以搭配列和上方的格子分不開。 */
+.tray{ box-shadow:0 0 8px rgba(0,0,0,.2); }
+/* 陰影要落在縮圖上面。.tray 原本是 static，陰影在「區塊背景」階段畫，
+   但縮圖的 <img> 是行內層級、畫在更後面的階段，所以陰影被圖蓋掉。
+   給 .tray 定位＋z-index 讓它整個疊在捲動區之上；
+   底部 XV 那條維持在最上層，陰影不要糊到它。 */
+.tray{ position:relative; z-index:2; }
+.bottombar{ position:relative; z-index:3; }
+
+/* —— 2026-12-15 Sophie：搭配列縮圖沒和「pieces」粉色塊對齊 ——
+   Figma bar_outfit > bar_left：pill_count 42x52 在 y=10，list 在 x=58 / y=10，
+   兩者同高同上緣，list 內 gap 6（pill 與 list 之間也是 6，不是 10）。
+   原本 .tray-strip 被 align-items:center 垂直置中、又有 7px 上內距（留給溢出的 ✕），
+   所以縮圖比粉色塊低 3.5pt；左邊又多吃了 tray 的 10 gap + 自己的 6 內距。 */
+.tray-strip{ align-self:flex-start; margin-top:3px; margin-left:-4px; padding:7px 7px 0 0; }
+/* 沒選東西時，strip 裡面是提示字而不是縮圖——上面那組偏移是為了縮圖和溢出的 ✕ 留的，
+   套在文字上會讓它貼齊上緣。Figma 的 bar_hint 在 72 的列裡上下各留 18，是置中的
+   （2026-12-16 Sophie）。 */
+.tray-strip.empty{ align-self:center; margin-top:0; padding:0; }
+.tray-strip.empty .tray-empty{ padding-left:0; }
+
+/* —— 2026-12-15 Sophie：Review photo 的縮圖底下不要留白 ——
+   偵測出來的單品圖是 object-fit:contain，圖沒填滿 70x67 就會露出白底。
+   這批素材的背景量到都是 rgb(240,239,235)，直接拿來當圖區底色，
+   接縫就看不出來了（下面 21pt 的品名帶維持白色，和 Figma 一樣）。 */
+#detectGrid .o-cell .box{ background:#F0EFEB; }
+
+/* —— 2026-12-15 Sophie：Review photo 卡片的品名沒有垂直置中 ——
+   名稱帶是 -webkit-box + line-clamp，行盒會靠上貼齊，
+   21pt 的帶子裡只佔 8.5pt，所以文字整個偏上。
+   Figma 的 `t` 帶子是 align CENTER/CENTER，改成 flex 置中（和 Outfit 面板的 .cap 一致）。 */
+#detectGrid .o-cell > div:not(.box){
+  display:flex; align-items:center; justify-content:center;
+  -webkit-line-clamp:none; white-space:nowrap; text-overflow:ellipsis; }
+
+/* —— 2026-12-15 Sophie：Outfit 面板逐項對 Figma 7313:67282 ——
+   panel 320x412、頂在 y=282（= safe-top 44 + bar 38 + view 200），和 #sheet 同一條線。
+   panel 內：2 留白 → 320_bar_top_v 38 → set 372（padding 10/15/27/15、SPACE_BETWEEN）
+   set 內：Frame 75627（298 寬、靠上，gap 10）＝ 縮圖列 → 「+」chip 區 → 說明文字
+           btns（290x40、padding-top 12）＝ btn_l_v 140x28 置中
+   原本的錯：面板高 430（多 18）、說明文字用灰色 9.5px（Figma 是 #333 11px）、
+   底部是 87x28 的 Try on 靠右（Figma 是 140x28 置中）、chip 高 28.4（Figma 26）。 */
+#outfitSheet{ top:calc(var(--safe-top) + 238px); height:auto; padding-top:2px; }
+#outfitSheet .sheet-body{ padding:10px 11px 0; }
+#outfitSheet .add-chips{ margin-top:10px; }
+#outfitSheet .add-chip{ height:26px; padding:6px 10px; gap:4px; border-radius:20px;
+  font-size:12px; font-weight:590; line-height:14px; }
+#outfitSheet .helper{ margin-top:10px !important; font-size:11px; line-height:13px;
+  color:var(--ymk-ink); text-align:left; }
+#outfitSheet .sheet-foot{ height:auto; padding:12px 15px 27px; justify-content:center; }
+#outfitSheet .sheet-foot .tryon{ width:140px; height:28px; margin:0 auto; }
+
+/* 混搭模式不適用的分頁：打灰且不可按（2026-12-16 Sophie）。
+   底色維持白、只降文字對比，和選中的粉底實心分頁不會混淆。 */
+.tabs .tab.off{ color:rgba(0,0,0,.25); background:transparent; pointer-events:none; }
 </style>
 </head>
 <body>
