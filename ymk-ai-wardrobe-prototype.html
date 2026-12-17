@@ -1500,11 +1500,16 @@ function doRevealSelected(row, sel) {
   var on = row.querySelector(sel);
   if (!on) return;
   /* 用畫面座標換算（手機版整個 phone-frame 有 scale，要除回 320 版面座標） */
-  var rr = row.getBoundingClientRect(), er = on.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1;
-  var pad = 12, left = (er.left - rr.left) / k + row.scrollLeft, right = left + er.width / k;
+  var rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1;
+  function box(el) { var r = el.getBoundingClientRect(), l = (r.left - rr.left) / k + row.scrollLeft; return { l: l, r: l + r.width / k }; }
+  /* 2026-12-17 D-02 改版：除了選中的那顆，左右各一顆也要完整露出來，讓人看得出前後還有分類
+     （原本只保證選中的那顆完整、留 12pt）。最前／最後一顆沒有鄰居時，就捲到底留 12pt。 */
+  var pad = 12, me = box(on), prev = on.previousElementSibling, next = on.nextElementSibling;
+  var left = prev ? box(prev).l : me.l - pad, right = next ? box(next).r : me.r + pad;
   var view = row.scrollLeft, w = row.clientWidth, to = view;
-  if (left - pad < view) to = left - pad;
-  else if (right + pad > view + w) to = right + pad - w;
+  if (right - left > w) { left = me.l - pad; right = me.r + pad; }  // 太窄放不下三顆時，退回只保證選中的那顆
+  if (left < view) to = left;
+  else if (right > view + w) to = right - w;
   if (to !== view) row.scrollTo({ left: Math.max(0, to), behavior: 'smooth' });
 }
 
