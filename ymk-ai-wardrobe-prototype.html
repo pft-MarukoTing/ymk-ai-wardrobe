@@ -884,6 +884,10 @@ html.no-inset .status-bar{ display:flex; }
 .mode-wrap{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .mode-seg button{ pointer-events:none; }
 .mode-wrap .help-btn{ pointer-events:auto; cursor:pointer; }
+/* 2026-12-18：? 圖示只有 12pt，手機上很難點中（Maruko：「問號點了沒反應」）。
+   外觀不變，用透明的 ::after 把點擊範圍往外擴到約 36×36（右側到畫面邊、上下到底部列內） */
+.mode-wrap .help-btn{ position:relative; }
+.mode-wrap .help-btn::after{ content:""; position:absolute; left:-10px; right:-14px; top:-12px; bottom:-12px; }
 /* #4 Mix & Match 選取＝右上角數字（18x18，位置對齊 DS WIP_btn_thumb_select 的 4/4） */
 .tile .pick-n{ position:absolute; right:4px; top:4px; width:18px; height:18px; border-radius:50%;
   background:var(--pink); color:#fff; display:flex; align-items:center; justify-content:center;
@@ -2177,7 +2181,8 @@ function renderDetect() {
   document.getElementById('detectSheet').setAttribute('aria-label', prompt ? 'Save individual items?' : 'Review photo');
   document.getElementById('detectHelper').textContent = prompt
     ? 'Outfit saved to My Wardrobe. Save items separately to mix and match with your other clothes.'
-    : 'We found ' + cards.length + ' items in this photo. Tap a card to keep or remove it.';
+    /* 2026-12-18 Review photo 內文和 Save pieces（D-06 Irene 選）同步：拿掉「Tap a card to keep or remove it.」（remove 會被讀成刪除） */
+    : 'We found ' + cards.length + ' items in this photo. Save items separately to mix and match with your other clothes.';
   var g = document.getElementById('detectGrid'); g.innerHTML = '';
   cards.forEach(function (c) {
     var kept = S.detectKeep[c.id];
