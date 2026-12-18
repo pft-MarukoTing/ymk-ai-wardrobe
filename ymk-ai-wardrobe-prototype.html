@@ -400,6 +400,8 @@ body,.phone-frame{ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","S
 
 /* ── Toast：iOS 規則（黑 50% + 背景模糊 4）── */
 .toast{ background:rgba(0,0,0,.5); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); font-size:12px; }
+/* 2026-12-18 試過 DS toast-black（黑 75%、padding 8×10、gap 4、無模糊），待主管決定，先維持原樣：
+.toast{ background:rgba(0,0,0,.75); -webkit-backdrop-filter:none; backdrop-filter:none; font-size:12px; padding:8px 10px; gap:4px; } */
 
 /* ── YMK DS icons（2026-12-14，用 Figma plugin API exportAsync 從元件庫匯出）──
    PM 原本的 inline SVG 保留在 DOM 裡，這一段只蓋掉外觀；整段刪掉就回到原樣。 */
@@ -2343,4 +2345,172 @@ if (SHOT) {
 </script>
 
 
+<!-- ───────── 2026-12-18 可拉高的面板把手 ＋ Review 點擊導覽 ───────── -->
+<style>
+/* 面板把手：點一下或往上拉，衣櫃面板蓋上照片（照片區高度 200 → 0）；再點或往下拉收回 */
+.stage{ height:var(--stage-h,200px); transition:height .28s ease; }
+.stage.dragging{ transition:none; }
+.panel-handle{ position:relative; cursor:grab; touch-action:none; background-image:none !important; }
+.panel-handle::after{ content:""; position:absolute; left:50%; top:50%; width:12px; height:7px; margin:-3.5px 0 0 -6px;
+  background:url("assets/icons/icon-panel-handle.svg") no-repeat center/12px 7px; transition:transform .28s ease; }
+.panel-handle.up::after{ transform:rotate(180deg); }
+.panel-handle:focus-visible{ outline:2px solid var(--pink); outline-offset:-2px; }
+
+/* 導覽：粉色脈動框框住要點的地方，旁邊一個說明泡泡；框本身不擋點擊 */
+.tour-ring{ position:absolute; z-index:140; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; pointer-events:none; display:none;
+  background:rgba(242,59,119,.85); box-shadow:0 0 0 2px rgba(255,255,255,.9); transition:left .25s, top .25s; }
+.tour-ring::after{ content:""; position:absolute; inset:-6px; border-radius:50%; background:rgba(242,59,119,.35); animation:tourPulse 1.4s ease-out infinite; }
+@keyframes tourPulse{ from{ transform:scale(.6); opacity:.9 } to{ transform:scale(1.8); opacity:0 } }
+@media (prefers-reduced-motion:reduce){ .tour-ring::after{ animation:none; } .tour-ring{ transition:none; } }
+.tour-tip{ display:none !important; position:absolute; z-index:141; left:12px; right:12px; display:none; background:#1F1F23; color:#fff; border-radius:12px;
+  padding:10px 12px 8px; font-size:12px; line-height:1.45; box-shadow:0 6px 18px rgba(0,0,0,.3); }
+.tour-tip .tch{ font-size:10px; font-weight:600; color:#FF8FB3; letter-spacing:.02em; }
+.tour-tip .ttx{ margin:3px 0 6px; font-weight:500; }
+.tour-tip .tnote{ color:rgba(255,255,255,.6); font-size:11px; margin:-2px 0 6px; }
+.tour-tip .trow{ display:flex; align-items:center; gap:6px; }
+.tour-tip .tbar{ flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; }
+.tour-tip .tbar i{ display:block; height:100%; background:#F23B77; }
+.tour-tip button{ min-height:28px; padding:0 10px; border:0; border-radius:14px; background:rgba(255,255,255,.14); color:#fff; font:500 11px inherit; font-family:inherit; cursor:pointer; }
+.tour-tip button.pri{ background:#F23B77; }
+.tour-fab{ position:absolute; z-index:142; left:50%; top:calc(var(--safe-top) + 52px); transform:translateX(-50%); display:none;
+  min-height:30px; padding:0 16px; border:0; border-radius:15px; background:#F23B77; color:#fff; font:600 12px inherit; font-family:inherit;
+  box-shadow:0 2px 8px rgba(0,0,0,.18); cursor:pointer; }
+</style>
+<script>
+/* ── 面板把手 ── */
+(function () {
+  var h = document.querySelector('.panel-handle'), stage = document.getElementById('stage'), root = document.documentElement;
+  var FULL = 200;
+  h.removeAttribute('aria-hidden');
+  h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0');
+  function cur() { return parseFloat(getComputedStyle(root).getPropertyValue('--stage-h')) || (root.style.getPropertyValue('--stage-h') ? 0 : FULL); }
+  function set(px) { root.style.setProperty('--stage-h', px + 'px'); }
+  window.setPanel = function (up) {
+    window.PANEL_UP = !!up;
+    stage.classList.remove('dragging');
+    set(up ? 0 : FULL);
+    h.classList.toggle('up', !!up);
+    h.setAttribute('aria-label', up ? 'Collapse panel' : 'Expand panel');
+    h.setAttribute('aria-expanded', String(!!up));
+  };
+  setPanel(false);
+  function k() { var f = document.querySelector('.phone-frame'); return f.getBoundingClientRect().width / 320; }
+  var startY = null, startH = 0, moved = false;
+  h.addEventListener('pointerdown', function (e) {
+    startY = e.clientY; startH = window.PANEL_UP ? 0 : FULL; moved = false;
+    h.setPointerCapture(e.pointerId); stage.classList.add('dragging');
+  });
+  h.addEventListener('pointermove', function (e) {
+    if (startY == null) return;
+    var dy = (e.clientY - startY) / k();
+    if (Math.abs(dy) > 4) moved = true;
+    set(Math.max(0, Math.min(FULL, startH + dy)));
+  });
+  function end(e) {
+    if (startY == null) return;
+    var dy = (e.clientY - startY) / k(); startY = null;
+    if (!moved) { setPanel(!window.PANEL_UP); return; }
+    /* 放手時看拖的方向：往上拖超過 30pt 就展開，往下拖超過 30pt 就收回，不然回原位 */
+    if (dy < -30) setPanel(true); else if (dy > 30) setPanel(false); else setPanel(window.PANEL_UP);
+  }
+  h.addEventListener('pointerup', end);
+  h.addEventListener('pointercancel', end);
+  h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPanel(!window.PANEL_UP); } });
+  /* 要看結果的時候自動收回：開始生成／試穿、打開 Edit with prompt（它說的是「上面那套」） */
+  var _run = runProgress; runProgress = function () { setPanel(false); return _run.apply(this, arguments); };
+  var _open = openSheet; openSheet = function () { setPanel(false); return _open.apply(this, arguments); };
+  var _reset = resetDemo; resetDemo = function () { setPanel(false); return _reset.apply(this, arguments); };
+})();
+
+/* ── Review 點擊提示：照 PRD 三條 Journey，在下一個要點的地方放一顆小粉點光暈（不暗化、不擋點擊、不加說明泡泡）。?tour=0 關掉 ── */
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var on = function (s) { var e = $(s); return !!(e && e.classList.contains('on')); };
+  var tileBy = function (name) { return function () { return document.querySelector('#grid .tile[aria-label^="' + name + '"]'); }; };
+  var notBusy = function () { return !S.busy; };
+  var STEPS = [
+    { ch: 'UJ-1 用一句話換衣服（v1）', t: '點「AI Wardrobe」進入衣櫃', el: '[aria-label="Open AI Wardrobe"]', done: function () { return !on('#launcher'); } },
+    { ch: 'UJ-1 用一句話換衣服（v1）', t: '點「Edit with prompt」', el: function () { return document.querySelectorAll('#grid .tile.action')[1]; }, done: function () { return on('#sheet'); } },
+    { ch: 'UJ-1 用一句話換衣服（v1）', t: '點「Inspiration」帶入範例句子', note: '也可以自己打字描述', el: '#inspBtn', at: [1, 0, 2, 2], done: function () { return !!$('#prompt').value.trim(); } },
+    { ch: 'UJ-1 用一句話換衣服（v1）', t: '點「Generate」', note: '會跑兩段進度：設計單品 1/2 → 穿上 2/2', el: '#genBtn', done: function () { return on('#detectSheet'); }, busy: '生成中…（兩段進度跑完會自動往下）' },
+    { ch: 'UJ-1 用一句話換衣服（v1）', t: '整套已自動存成 Outfit。按「Save N item(s)」另存單品', note: '卡片預設全勾，點一下可取消；Skip 只留整套', el: '#detectAddBtn', done: function () { return !on('#detectSheet'); } },
+    { ch: 'UJ-2 混搭整套（v2）', t: '打開「Mix & Match」，下面會出現搭配列', el: '#modeWrap .mode-seg', at: [0.5, 0.5, 0, 0], done: function () { return S.mode === 'mix'; } },
+    { ch: 'UJ-2 混搭整套（v2）', t: '挑一件上衣：Cardigan', el: tileBy('Cream cable-knit cardigan'), done: function () { return !!S.tray.top || !!S.tray.outerwear; } },
+    { ch: 'UJ-2 混搭整套（v2）', t: '再挑一件下身：Trousers', el: tileBy('Black barrel trousers'), done: function () { return !!S.tray.bottom; } },
+    { ch: 'UJ-2 混搭整套（v2）', t: '再挑一雙鞋：Boots', el: tileBy('Black slouch boots'), done: function () { return !!S.tray.shoes; } },
+    { ch: 'UJ-2 混搭整套（v2）', t: '點件數，打開 Outfit 檢查整套', el: '#tray .tray-count', done: function () { return on('#outfitSheet'); } },
+    { ch: 'UJ-2 混搭整套（v2）', t: '點「Try on」一次穿上', el: '#outfitFoot .tryon', done: function () { return !on('#outfitSheet') && S.rendered && S.rendered.shoes && !S.busy; }, busy: '試穿中…' },
+    { ch: 'UJ-2 混搭整套（v2）', t: '點「?」看 Mix & Match 能穿哪些', el: '.help-btn', at: [1, 0, 1, 1], done: function () { return on('#helpSheet'); } },
+    { ch: 'UJ-2 混搭整套（v2）', t: '點「Got it」關閉', el: '#helpSheet .got-it', done: function () { return !on('#helpSheet'); } },
+    { ch: 'UJ-3 上傳穿搭照拆成單品（v2）', t: '點「Upload Photo」', el: function () { return document.querySelectorAll('#grid .tile.action')[0]; }, done: function () { return on('#picker'); } },
+    { ch: 'UJ-3 上傳穿搭照拆成單品（v2）', t: '選這張有人穿整套的照片', el: '#pickerGrid .pick[data-key="personOutfit"]', done: function () { return S.picked && S.picked.indexOf('personOutfit') >= 0; } },
+    { ch: 'UJ-3 上傳穿搭照拆成單品（v2）', t: '點右上角確認', el: '#addBtn', at: [0, 0.5, -8, 0], done: function () { return on('#choiceSheet'); } },
+    { ch: 'UJ-3 上傳穿搭照拆成單品（v2）', t: '照片已先存成整套。點「Find pieces」找出單品', el: '#choiceContinueBtn', done: function () { return on('#detectSheet'); }, busy: '分析照片中…' },
+    { ch: 'UJ-3 上傳穿搭照拆成單品（v2）', t: '點「Add to wardrobe」存下偵測到的單品', note: '點卡片可以移除不要的', el: '#detectAddBtn', done: function () { return !on('#detectSheet'); } },
+    { ch: '完成', t: '三條流程都走完了，點 Restart 從頭再走一次', el: '.tour-fab', at: [1, 0.5, 10, 0], end: true }
+  ];
+  var frame = $('.phone-frame');
+  var ring = document.createElement('div'); ring.className = 'tour-ring';
+  var tip = document.createElement('div'); tip.className = 'tour-tip'; tip.setAttribute('role', 'status'); tip.setAttribute('aria-live', 'polite');
+  var fab = document.createElement('button'); fab.type = 'button'; fab.className = 'tour-fab'; fab.textContent = 'Restart';
+  frame.appendChild(ring); frame.appendChild(tip); frame.appendChild(fab);
+  var i = -1, active = false, scrolledFor = -1, lastKey = '';
+  function target(s) { if (!s || !s.el) return null; return typeof s.el === 'function' ? s.el() : $(s.el); }
+  function visible(e) { if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }
+  /* 只捲目標所在的那個清單，不用 scrollIntoView（它會連手機框一起捲走） */
+  function reveal(e, k) {
+    var a = e.closest('.scroll-area, .picker-grid, .sheet-body'); if (!a) return;
+    var er = e.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    if (er.top < ar.top) a.scrollTop -= (ar.top - er.top) / k + 8;
+    else if (er.bottom > ar.bottom) a.scrollTop += (er.bottom - ar.bottom) / k + 8;
+  }
+  function draw() {
+    var s = STEPS[i];
+    var key = i + '|' + (S.busy ? 1 : 0);
+    if (key !== lastKey) {
+      lastKey = key;
+      var n = STEPS.length - 1;
+      tip.innerHTML = '';
+      var ch = document.createElement('div'); ch.className = 'tch'; ch.textContent = s.ch + (s.end ? '' : '　' + (i + 1) + ' / ' + n); tip.appendChild(ch);
+      var tx = document.createElement('div'); tx.className = 'ttx'; tx.textContent = (S.busy && s.busy) ? s.busy : s.t; tip.appendChild(tx);
+      if (s.note && !(S.busy && s.busy)) { var nt = document.createElement('div'); nt.className = 'tnote'; nt.textContent = s.note; tip.appendChild(nt); }
+      var row = document.createElement('div'); row.className = 'trow';
+      var bar = document.createElement('div'); bar.className = 'tbar'; var bi = document.createElement('i'); bi.style.width = Math.round(Math.min(i, n) / n * 100) + '%'; bar.appendChild(bi); row.appendChild(bar);
+      function btn(label, fn, pri) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (pri) b.className = 'pri'; b.onclick = fn; row.appendChild(b); }
+      if (s.end) { btn('從頭再看', restart, true); btn('關閉', stop); }
+      else { btn('跳過這步', function () { go(i + 1); }); btn('關閉', stop); }
+      tip.appendChild(row);
+    }
+    var k = frame.getBoundingClientRect().width / 320, fr = frame.getBoundingClientRect();
+    fab.style.display = s.end ? 'block' : 'none';
+    var e = target(s);
+    if (e && visible(e) && !S.busy) {
+      if (scrolledFor !== i) { scrolledFor = i; reveal(e, k); }
+      if (frame.scrollTop) frame.scrollTop = 0;
+      var r = e.getBoundingClientRect();
+      var x = (r.left - fr.left) / k, y = (r.top - fr.top) / k, w = r.width / k, h = r.height / k;
+      ring.style.display = 'block';
+      var at = s.at || [1, 1, -9, -9]; /* 預設放右下角內側，避開文字 */
+      ring.style.left = (x + w * at[0] + at[2]) + 'px'; ring.style.top = (y + h * at[1] + at[3]) + 'px';
+    } else {
+      ring.style.display = 'none';
+    }
+  }
+  function tick() {
+    if (!active) return;
+    var s = STEPS[i];
+    if (s && s.done && !S.busy && s.done()) { go(i + 1); }
+    if (active) draw();
+    requestAnimationFrame(tick);
+  }
+  function go(n) { i = Math.min(n, STEPS.length - 1); scrolledFor = -1; lastKey = ''; }
+  function start() { active = true; fab.style.display = 'none'; go(0); requestAnimationFrame(tick); }
+  function restart() { resetDemo(); showLauncher(); start(); }
+  function stop() { active = false; ring.style.display = 'none'; tip.style.display = 'none'; fab.style.display = 'none'; }
+  fab.onclick = restart;
+  window.startTour = restart;
+  /* 預設開著導覽；?tour=0 關掉（截圖、自由操作用） */
+  if (!SHOT && new URLSearchParams(location.search).get('tour') !== '0') start(); else if (!SHOT) stop();
+})();
+</script>
 </body></html>
