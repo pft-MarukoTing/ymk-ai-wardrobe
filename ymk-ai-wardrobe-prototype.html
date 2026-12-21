@@ -1704,10 +1704,13 @@ function renderFilter() {
   var row = document.getElementById('chipRow');
   if (S.tab !== 'My Wardrobe' || !S.wardrobe.length) { row.style.display = 'none'; closeFilter(); return; }
   row.style.display = 'flex';
-  var counts = {}; S.wardrobe.forEach(function (it) { var g = filterGroup(it); counts[g] = (counts[g] || 0) + 1; });
+  /* Mix & Match 時整套 Outfit 會被藏起來，不能混搭：件數也不算它，Outfits 標籤一併收起
+     （2026-12-21 maruko：標籤寫 1 但格子裡看不到） */
+  var countable = S.wardrobe.filter(function (it) { return !(S.mode === 'mix' && it.isOutfit); });
+  var counts = {}; countable.forEach(function (it) { var g = filterGroup(it); counts[g] = (counts[g] || 0) + 1; });
   if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
   var m = document.getElementById('filterMenu'); m.innerHTML = '';
-  var opts = [{ key:'all', label:'All categories', n:S.wardrobe.length }];
+  var opts = [{ key:'all', label:'All categories', n:countable.length }];
   if (counts.outfit) opts.push({ key:'outfit', label:FILTER_LABELS.outfit, n:counts.outfit });
   SLOTS.forEach(function (sl) { if (counts[sl.key]) opts.push({ key:sl.key, label:FILTER_LABELS[sl.key], n:counts[sl.key] }); });
   /* 目前選的項目排第一列（＝收合時的 chip），其餘接在下面 */
