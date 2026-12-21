@@ -1072,6 +1072,9 @@ html.no-inset .status-bar{ display:flex; }
    （2026-12-16 Sophie）。 */
 .tray-strip.empty{ align-self:center; margin-top:0; padding:0; }
 .tray-strip.empty .tray-empty{ padding-left:0; }
+/* 搭配列只能左右捲（2026-12-21 maruko）：overflow-x:auto 會讓 y 也變成 auto，
+   內容比列高一點就能被上下拖、縮圖被捲到看不見。鎖住 y 軸。 */
+.tray-strip{ overflow-y:hidden; overscroll-behavior:contain; touch-action:pan-x; }
 
 /* —— 2026-12-15 Sophie：Review photo 的縮圖底下不要留白 ——
    偵測出來的單品圖是 object-fit:contain，圖沒填滿 70x67 就會露出白底。
