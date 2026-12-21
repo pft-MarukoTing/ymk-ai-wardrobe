@@ -1855,7 +1855,14 @@ function renderOutfit() {
     if (s.key === 'dress' && (S.tray.top || S.tray.bottom)) return;
     var b = el('button', 'add-chip', '+ ' + s.label + (s.key === 'acc' ? ' (' + S.tray.acc.length + '/3)' : ''));
     b.type = 'button';
-    b.onclick = function () { closeOutfit(); S.tab = s.tab; renderTabs(); renderFilter(); scrollToSection(s.tab); toast('Pick ' + (s.key === 'acc' ? 'an accessory' : 'a ' + s.label.toLowerCase()) + ' to add it.'); };
+    /* 點了直接切到該分類的篩選（2026-12-21 maruko）；衣櫃裡還沒有這類單品時停在 All */
+    b.onclick = function () {
+      closeOutfit(); S.tab = s.tab;
+      var has = S.wardrobe.some(function (it) { return !it.isOutfit && it.slot === s.key; });
+      S.filter = has ? s.key : 'all';
+      renderTabs(); renderFilter(); renderGrid(); scrollToSection(s.tab);
+      if (!has) { toast('No ' + FILTER_LABELS[s.key].toLowerCase() + ' in your wardrobe yet. Upload one to add it.'); return; }
+      toast('Pick ' + ({ acc:'an accessory', outerwear:'outerwear', shoes:'shoes' }[s.key] || 'a ' + s.label.toLowerCase()) + ' to add it.'); };
     chips.appendChild(b);
   });
   var f = document.getElementById('outfitFoot'); f.innerHTML = ''; f.appendChild(tryOnButton());
