@@ -1096,7 +1096,11 @@ html.no-inset .status-bar{ display:flex; }
    底部是 87x28 的 Try on 靠右（Figma 是 140x28 置中）、chip 高 28.4（Figma 26）。 */
 #outfitSheet{ top:calc(var(--safe-top) + 238px); height:auto; padding-top:2px; }
 #outfitSheet .sheet-body{ padding:10px 11px 0; }
-#outfitSheet .add-chips{ margin-top:10px; }
+#outfitSheet .add-chips{ margin-top:10px; gap:6px; }
+/* 配飾件數改成小膠囊（2026-12-21 maruko 選比較頁 d 版）：借 DS 分類 chip 的 count-pill 22x14、radius 9、黑 5% 底，字 9 Regular 灰 */
+#outfitSheet .add-chip .cnt{ display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
+  min-width:22px; height:14px; padding:0 4px; border-radius:9px; background:rgba(0,0,0,.05);
+  color:#8A8A8F; font-size:9px; font-weight:400; line-height:1; }
 #outfitSheet .add-chip{ height:26px; padding:6px 10px; gap:4px; border-radius:20px;
   font-size:12px; font-weight:590; line-height:14px; }
 #outfitSheet .helper{ margin-top:10px !important; font-size:11px; line-height:13px;
@@ -1861,7 +1865,8 @@ function renderOutfit() {
     if (s.key === 'acc' ? S.tray.acc.length >= 3 : S.tray[s.key]) return;
     if ((s.key === 'top' || s.key === 'bottom') && S.tray.dress) return;
     if (s.key === 'dress' && (S.tray.top || S.tray.bottom)) return;
-    var b = el('button', 'add-chip', '+ ' + s.label + (s.key === 'acc' ? ' (' + S.tray.acc.length + '/3)' : ''));
+    var b = el('button', 'add-chip', '+ ' + s.label);
+    if (s.key === 'acc') { b.appendChild(el('span', 'cnt', S.tray.acc.length + '/3')); b.setAttribute('aria-label', 'Add accessory, ' + S.tray.acc.length + ' of 3'); }
     b.type = 'button';
     /* 點了直接切到該分類的篩選（2026-12-21 maruko）；衣櫃裡還沒有這類單品時停在 All */
     b.onclick = function () {
