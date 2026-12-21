@@ -1714,10 +1714,12 @@ function renderFilter() {
   /* 從 Outfit sheet 點「+ Hat」但衣櫃還沒有帽子：仍切到 Hats（件數 0），只剩 Upload Photo／Edit with prompt 兩格，
      引導使用者新增；切到別的分類後這顆空 chip 就收掉（2026-12-21 maruko） */
   if (S.emptyPick && S.filter !== S.emptyPick) S.emptyPick = null;
-  if (S.filter !== 'all' && !counts[S.filter] && S.filter !== S.emptyPick) S.filter = 'all';
+  /* Single 模式 Outfits 一律顯示（0 件也一樣），點進去只剩 Upload Photo／Edit with prompt 兩格（2026-12-21 maruko） */
+  var showOutfit = !!counts.outfit || S.mode !== 'mix';
+  if (S.filter !== 'all' && !counts[S.filter] && S.filter !== S.emptyPick && !(S.filter === 'outfit' && showOutfit)) S.filter = 'all';
   var m = document.getElementById('filterMenu'); m.innerHTML = '';
   var opts = [{ key:'all', label:'All categories', n:countable.length }];
-  if (counts.outfit) opts.push({ key:'outfit', label:FILTER_LABELS.outfit, n:counts.outfit });
+  if (showOutfit) opts.push({ key:'outfit', label:FILTER_LABELS.outfit, n:counts.outfit || 0 });
   SLOTS.forEach(function (sl) { if (counts[sl.key] || sl.key === S.emptyPick) opts.push({ key:sl.key, label:FILTER_LABELS[sl.key], n:counts[sl.key] || 0 }); });
   /* 目前選的項目排第一列（＝收合時的 chip），其餘接在下面 */
   var cur = null, rows = [];
