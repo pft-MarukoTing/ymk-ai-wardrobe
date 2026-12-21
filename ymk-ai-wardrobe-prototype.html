@@ -1708,11 +1708,14 @@ function renderFilter() {
      （2026-12-21 maruko：標籤寫 1 但格子裡看不到） */
   var countable = S.wardrobe.filter(function (it) { return !(S.mode === 'mix' && it.isOutfit); });
   var counts = {}; countable.forEach(function (it) { var g = filterGroup(it); counts[g] = (counts[g] || 0) + 1; });
-  if (S.filter !== 'all' && !counts[S.filter]) S.filter = 'all';
+  /* 從 Outfit sheet 點「+ Hat」但衣櫃還沒有帽子：仍切到 Hats（件數 0），只剩 Upload Photo／Edit with prompt 兩格，
+     引導使用者新增；切到別的分類後這顆空 chip 就收掉（2026-12-21 maruko） */
+  if (S.emptyPick && S.filter !== S.emptyPick) S.emptyPick = null;
+  if (S.filter !== 'all' && !counts[S.filter] && S.filter !== S.emptyPick) S.filter = 'all';
   var m = document.getElementById('filterMenu'); m.innerHTML = '';
   var opts = [{ key:'all', label:'All categories', n:countable.length }];
   if (counts.outfit) opts.push({ key:'outfit', label:FILTER_LABELS.outfit, n:counts.outfit });
-  SLOTS.forEach(function (sl) { if (counts[sl.key]) opts.push({ key:sl.key, label:FILTER_LABELS[sl.key], n:counts[sl.key] }); });
+  SLOTS.forEach(function (sl) { if (counts[sl.key] || sl.key === S.emptyPick) opts.push({ key:sl.key, label:FILTER_LABELS[sl.key], n:counts[sl.key] || 0 }); });
   /* 目前選的項目排第一列（＝收合時的 chip），其餘接在下面 */
   var cur = null, rows = [];
   opts.forEach(function (o) { if (o.key === S.filter) cur = o; else rows.push(o); });
@@ -1859,9 +1862,9 @@ function renderOutfit() {
     b.onclick = function () {
       closeOutfit(); S.tab = s.tab;
       var has = S.wardrobe.some(function (it) { return !it.isOutfit && it.slot === s.key; });
-      S.filter = has ? s.key : 'all';
+      S.filter = s.key; S.emptyPick = has ? null : s.key;
       renderTabs(); renderFilter(); renderGrid(); scrollToSection(s.tab);
-      if (!has) { toast('No ' + FILTER_LABELS[s.key].toLowerCase() + ' in your wardrobe yet. Upload one to add it.'); return; }
+      if (!has) { toast('No ' + FILTER_LABELS[s.key].toLowerCase() + ' yet. Upload a photo or describe one.'); return; }
       toast('Pick ' + ({ acc:'an accessory', outerwear:'outerwear', shoes:'shoes' }[s.key] || 'a ' + s.label.toLowerCase()) + ' to add it.'); };
     chips.appendChild(b);
   });
