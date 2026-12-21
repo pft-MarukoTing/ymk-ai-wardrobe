@@ -367,6 +367,9 @@ body,.phone-frame{ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","S
   font-size:11px; font-weight:600; gap:6px; justify-content:center; }
 .tryon:disabled{ background:#F3C2D2; }
 .coin{ width:14px; height:14px; border-width:1px; }
+/* 87px 定寬放不下 Try on＋金幣＋20 時金幣被 flex 壓扁（2026-12-21 maruko）：金幣不准縮，按鈕最少 87、不夠就撐開 */
+.coin{ flex-shrink:0; }
+.tryon{ width:auto; min-width:87px; }
 
 /* ── 底部列 320_bar_down_v 70pt ── */
 .bottombar{ height:30px; padding:8.5px 10px max(31px, var(--safe-bot)); box-sizing:content-box;
